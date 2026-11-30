@@ -105,7 +105,7 @@ function nuevoImp() {
 function nuevoFoto() {
   return { tipo: 'fotos', nombre: '', hoja: { ancho: 102, alto: 152 }, foto: { w: 102, h: 152 }, modo: 'cover', borde: 0, guias: false, fotos: [], ajusteX: 0, ajusteY: 0 };
 }
-const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto() };
+const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null };
 const actual = () => (st.pantalla === 'imp' ? st.imp : st.pantalla === 'foto' ? st.foto : st.etq);
 const zonaAct = () => { const zs = st.etq.hoja.zonas; return zs.find((z) => z.id === st.zona) || zs[0]; };
 const cont = () => (st.pantalla === 'imp' ? st.imp : zonaAct()); // quién tiene los textos que se están editando
@@ -126,7 +126,7 @@ function guardarSesion() {
 function cargarSesion() {
   try {
     const s = JSON.parse(localStorage.getItem('esc:sesion') || 'null');
-    if (s && s.etq && s.imp) { st.etq = migrarEtq(s.etq); st.imp = { ...nuevoImp(), ...s.imp }; if (s.foto) st.foto = { ...nuevoFoto(), ...s.foto }; }
+    if (s && s.etq && s.imp) { st.etq = migrarEtq(s.etq); st.imp = { ...nuevoImp(), ...s.imp }; if (s.foto) { st.foto = { ...nuevoFoto(), ...s.foto }; normalizarFotos(st.foto); } }
   } catch (e) { /* sesión dañada: se empieza de cero */ }
 }
 
@@ -924,6 +924,68 @@ function derImpRevisar() {
     <p class="nota">Consejo: imprime primero en un folio normal y míralo al trasluz sobre el impreso.</p>`;
 }
 
+/* ---------- Mejora de fotos (local) ---------- */
+const AJ0 = () => ({ brillo: 100, contraste: 100, color: 100, nitidez: 0, auto: false });
+function normalizarFotos(f) { (f.fotos || []).forEach((p) => { if (!p.aj) p.aj = AJ0(); if (!p.original) p.original = p.src; }); }
+const sinAjustes = (a) => a.brillo === 100 && a.contraste === 100 && a.color === 100 && a.nitidez === 0 && !a.auto;
+/* Estira cada canal entre sus extremos reales: corrige fotos lavadas o apagadas. */
+function autoNiveles(ctx, w, h) {
+  const d = ctx.getImageData(0, 0, w, h), p = d.data, n = w * h, cut = n * 0.005;
+  for (let ch = 0; ch < 3; ch++) {
+    const hist = new Uint32Array(256);
+    for (let i = ch; i < p.length; i += 4) hist[p[i]]++;
+    let lo = 0, hi = 255, acc = 0;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > cut) { lo = v; break; } }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > cut) { hi = v; break; } }
+    if (hi <= lo) continue;
+    const k = 255 / (hi - lo);
+    for (let i = ch; i < p.length; i += 4) { const v = (p[i] - lo) * k; p[i] = v < 0 ? 0 : v > 255 ? 255 : v; }
+  }
+  ctx.putImageData(d, 0, 0);
+}
+/* Máscara de enfoque: realza los bordes para que la foto se vea más nítida. */
+function enfocar(ctx, w, h, cantidad) {
+  const src = ctx.getImageData(0, 0, w, h), out = ctx.getImageData(0, 0, w, h), sp = src.data, op = out.data;
+  const a = cantidad * 1.1, c = 1 + 4 * a, f = w * 4;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = (y * w + x) * 4;
+    for (let ch = 0; ch < 3; ch++) { const k = i + ch, v = c * sp[k] - a * (sp[k - 4] + sp[k + 4] + sp[k - f] + sp[k + f]); op[k] = v < 0 ? 0 : v > 255 ? 255 : v; }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+/* Aplica los ajustes de una foto sobre su original y guarda el resultado en .src (para ver e imprimir). */
+async function procesarFoto(foto) {
+  const a = foto.aj || (foto.aj = AJ0()), base = foto.original || foto.src;
+  if (sinAjustes(a)) { foto.src = base; return; }
+  try {
+    const img = await cargarImg(base), w = img.naturalWidth, h = img.naturalHeight;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.filter = `brightness(${a.brillo}%) contrast(${a.contraste}%) saturate(${a.color}%)`;
+    ctx.drawImage(img, 0, 0, w, h);
+    ctx.filter = 'none';
+    if (a.auto) autoNiveles(ctx, w, h);
+    if (a.nitidez > 0) enfocar(ctx, w, h, a.nitidez / 100);
+    foto.src = cv.toDataURL('image/jpeg', 0.9); foto.pxA = w; foto.pxH = h;
+  } catch (e) { /* si falla, se deja el original */ foto.src = base; }
+}
+const filtroVivo = (a) => `brightness(${a.brillo}%) contrast(${a.contraste}%) saturate(${a.color}%)`;
+let tAjuste = null;
+function reprocesar(foto) {
+  clearTimeout(tAjuste);
+  tAjuste = setTimeout(async () => { await procesarFoto(foto); pintarCentro(); guardarSesion(); }, 220);
+}
+function editorFoto(foto) {
+  const a = foto.aj || (foto.aj = AJ0());
+  const sl = (et, k, mn, mx) => `<label class="c sl"><span>${et}<b>${k === 'nitidez' ? a[k] : a[k] + ' %'}</b></span><input type="range" min="${mn}" max="${mx}" data-faj="${k}" value="${a[k]}"></label>`;
+  return `<div class="editorFoto">
+    <div class="efPrev" id="efPrev"><img src="${foto.src}" style="filter:${filtroVivo(a)}"></div>
+    ${sl('Brillo', 'brillo', 50, 150)}${sl('Contraste', 'contraste', 50, 150)}${sl('Color', 'color', 0, 200)}${sl('Nitidez', 'nitidez', 0, 100)}
+    <div class="botones"><button id="fAuto" class="${a.auto ? 'activa' : ''}">Auto‑arreglo</button><button id="fReset" class="mini">Restablecer</button><button id="fEditDone" class="principal mini">Hecho</button></div>
+    <p class="nota">Las fotos se guardan a su máxima resolución para imprimir. Para agrandar una foto pequeña hace falta IA (ver abajo).</p></div>`;
+}
+
 /* ---------- Fotos ---------- */
 function itemsFoto(f) { const out = []; f.fotos.forEach((p) => { for (let i = 0; i < Math.max(1, Math.min(999, p.copias | 0)); i++) out.push(p); }); return out; }
 /* Rejilla de fotos que cabe en la hoja, centrada; la foto nunca mayor que la página. */
@@ -967,7 +1029,9 @@ function pintarFotoHoja() {
 function derFotoFotos() {
   const f = st.foto, rej = rejillaFoto(f);
   const papeles = [...FOTOS_TAM.map((x) => ({ n: x.n, a: x.w, al: x.h })), { n: 'A4', a: 210, al: 297 }, { n: 'Carta', a: 216, al: 279 }];
-  return `<h3>Papel</h3>
+  const sel = st.fotoSel && f.fotos.find((p) => p.id === st.fotoSel);
+  return `${sel ? `<h3>Mejorar foto</h3>${editorFoto(sel)}` : ''}
+    <h3>Papel</h3>
     <div class="chipsHoja">${papeles.map((x) => `<button data-fpapel="${x.a}x${x.al}" class="${x.a === f.hoja.ancho && x.al === f.hoja.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
     <div class="fila">${campoNum('Ancho (mm)', 'data-fh="ancho"', f.hoja.ancho)}${campoNum('Alto (mm)', 'data-fh="alto"', f.hoja.alto)}</div>
     <h3>Tamaño de cada foto</h3>
@@ -981,7 +1045,9 @@ function derFotoFotos() {
     <label class="marca2"><input type="checkbox" data-k="guias" ${f.guias ? 'checked' : ''}><span>Líneas de corte entre fotos</span></label>
     <h3>Tus fotos</h3>
     <div class="botones"><button id="btnAddFoto" class="principal">+ Añadir fotos</button>${f.fotos.length ? '<button id="fVaciar" class="peligro">Quitar todas</button>' : ''}</div>
-    <div class="fotoLista">${f.fotos.map((pp, i) => `<div class="fotoItem"><img src="${pp.src}"><div class="fotoCtl"><label class="c"><span>Copias</span><input type="number" min="1" data-fcopias="${i}" value="${pp.copias}"></label><div class="botones"><button data-fgirar="${i}" class="mini">Girar</button><button data-fsubir="${i}" class="mini" ${i === 0 ? 'disabled' : ''}>↑</button><button data-fbajar="${i}" class="mini" ${i === f.fotos.length - 1 ? 'disabled' : ''}>↓</button><button data-fquitar="${i}" class="mini peligro">Quitar</button></div></div></div>`).join('') || '<p class="nota">Aún no has añadido fotos.</p>'}</div>`;
+    <div class="fotoLista">${f.fotos.map((pp, i) => `<div class="fotoItem ${pp.id === st.fotoSel ? 'sel' : ''}" data-fid="${pp.id}"><img src="${pp.src}"><div class="fotoCtl"><label class="c"><span>Copias</span><input type="number" min="1" data-fcopias="${i}" value="${pp.copias}"></label><div class="botones"><button data-fedit="${pp.id}" class="mini">${pp.id === st.fotoSel ? 'Cerrar' : 'Mejorar'}</button><button data-fgirar="${i}" class="mini">Girar</button><button data-fsubir="${i}" class="mini" ${i === 0 ? 'disabled' : ''}>↑</button><button data-fbajar="${i}" class="mini" ${i === f.fotos.length - 1 ? 'disabled' : ''}>↓</button><button data-fquitar="${i}" class="mini peligro">Quitar</button></div></div></div>`).join('') || '<p class="nota">Aún no has añadido fotos.</p>'}</div>
+    <h3>Mejorar con IA</h3>
+    <p class="nota">La mejora con inteligencia artificial (agrandar de verdad, quitar ruido, restaurar) aún no está disponible. Está pendiente de decidir con qué servicio. Las herramientas de arriba funcionan sin conexión.</p>`;
 }
 function derFotoImprimir() {
   const f = st.foto, n = itemsFoto(f).length, h = hojasFoto(f), pags = paginarFoto(f);
@@ -994,8 +1060,9 @@ function derFotoImprimir() {
 }
 async function girarFoto(i) {
   const pp = st.foto.fotos[i]; if (!pp) return;
-  const g = await reducirImagen(pp.src, 1600, 'image/jpeg', 1);
-  pp.src = g.src; pp.pxA = g.ancho; pp.pxH = g.alto;
+  const g = await reducirImagen(pp.original || pp.src, 2400, 'image/jpeg', 1);
+  pp.original = g.src; pp.pxA = g.ancho; pp.pxH = g.alto;
+  await procesarFoto(pp);
   pintar(); guardarSesion();
 }
 /* Eventos propios del modo foto (se suman a los generales del panel). */
@@ -1004,7 +1071,11 @@ $('#der').addEventListener('click', async (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   const f = st.foto, d = t.dataset, id = t.id;
   if (id === 'btnAddFoto') $('#ficheroFoto').click();
-  else if (id === 'fVaciar') { if (await confirmar('¿Quitar todas las fotos?', 'Quitar')) { f.fotos = []; st.pag = 0; pintar(); guardarSesion(); } }
+  else if (d.fedit) { st.fotoSel = d.fedit === st.fotoSel ? null : d.fedit; pintarDer(); }
+  else if (id === 'fEditDone') { st.fotoSel = null; pintarDer(); }
+  else if (id === 'fAuto') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.aj.auto = !pp.aj.auto; await procesarFoto(pp); pintarDer(); pintarCentro(); guardarSesion(); } }
+  else if (id === 'fReset') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.aj = AJ0(); await procesarFoto(pp); pintarDer(); pintarCentro(); guardarSesion(); } }
+  else if (id === 'fVaciar') { if (await confirmar('¿Quitar todas las fotos?', 'Quitar')) { f.fotos = []; st.fotoSel = null; st.pag = 0; pintar(); guardarSesion(); } }
   else if (d.fpapel) { const [a, b] = d.fpapel.split('x').map(Number); f.hoja = { ancho: a, alto: b }; f.foto = { w: Math.min(f.foto.w, a), h: Math.min(f.foto.h, b) }; st.pag = 0; pintar(); guardarSesion(); }
   else if (d.ftam !== undefined) { const x = FOTOS_TAM[+d.ftam]; f.foto = { w: x.w, h: x.h }; st.pag = 0; pintar(); guardarSesion(); }
   else if (id === 'fGirarTam') { f.foto = { w: f.foto.h, h: f.foto.w }; st.pag = 0; pintar(); guardarSesion(); }
@@ -1013,7 +1084,7 @@ $('#der').addEventListener('click', async (ev) => {
   else if (d.fgirar !== undefined) await girarFoto(+d.fgirar);
   else if (d.fsubir !== undefined) { const i = +d.fsubir; if (i > 0) { [f.fotos[i - 1], f.fotos[i]] = [f.fotos[i], f.fotos[i - 1]]; pintar(); guardarSesion(); } }
   else if (d.fbajar !== undefined) { const i = +d.fbajar; if (i < f.fotos.length - 1) { [f.fotos[i + 1], f.fotos[i]] = [f.fotos[i], f.fotos[i + 1]]; pintar(); guardarSesion(); } }
-  else if (d.fquitar !== undefined) { f.fotos.splice(+d.fquitar, 1); st.pag = 0; pintar(); guardarSesion(); }
+  else if (d.fquitar !== undefined) { if (f.fotos[+d.fquitar] && f.fotos[+d.fquitar].id === st.fotoSel) st.fotoSel = null; f.fotos.splice(+d.fquitar, 1); st.pag = 0; pintar(); guardarSesion(); }
 });
 $('#der').addEventListener('input', (ev) => {
   if (st.pantalla !== 'foto') return;
@@ -1021,6 +1092,13 @@ $('#der').addEventListener('input', (ev) => {
   if (d.fh) { if (v < 20) return; f.hoja[d.fh] = v; if (f.foto.w > f.hoja.ancho) f.foto.w = f.hoja.ancho; if (f.foto.h > f.hoja.alto) f.foto.h = f.hoja.alto; }
   else if (d.ff) { if (v < 10) return; f.foto[d.ff] = Math.min(v, d.ff === 'w' ? f.hoja.ancho : f.hoja.alto); }
   else if (d.fcopias !== undefined) { f.fotos[+d.fcopias].copias = Math.max(1, Math.min(999, Math.round(v))); pintarEstado(); pintarCentro(); guardarSesion(); return; }
+  else if (d.faj) {
+    const pp = f.fotos.find((x) => x.id === st.fotoSel); if (!pp) return;
+    pp.aj[d.faj] = Math.round(v);
+    const b = t.closest('.c') && t.closest('.c').querySelector('b'); if (b) b.textContent = d.faj === 'nitidez' ? pp.aj[d.faj] : pp.aj[d.faj] + ' %';
+    const prev = $('#efPrev img'); if (prev) prev.style.filter = filtroVivo(pp.aj);
+    reprocesar(pp); return;
+  }
   else return;
   pintarCentro(); pintarEstado(); guardarSesion();
 });
@@ -1030,8 +1108,8 @@ $('#ficheroFoto').addEventListener('change', async (ev) => {
   const a = aviso('Cargando fotos…', false, 60000);
   try {
     for (const file of files) {
-      const img = await reducirImagen(await leerDataURL(file), 1600, 'image/jpeg');
-      st.foto.fotos.push({ id: uid(), src: img.src, pxA: img.ancho, pxH: img.alto, copias: 1 });
+      const img = await reducirImagen(await leerDataURL(file), 2400, 'image/jpeg');
+      st.foto.fotos.push({ id: uid(), src: img.src, original: img.src, pxA: img.ancho, pxH: img.alto, copias: 1, aj: AJ0() });
     }
     pintar(); guardarSesion();
   } catch (e) { aviso('No se pudo abrir alguna foto: ' + (e.message || e), true, 6000); }
@@ -1455,7 +1533,7 @@ async function abrirTrabajo(n) {
     const o = JSON.parse(await almacen.leer(n));
     if (!o || !o.hoja || !(o.tipo === 'fotos' || Array.isArray(o.campos) || Array.isArray(o.hoja.zonas))) throw new Error('el archivo no es de Escaneator');
     if (o.tipo === 'impresos') { st.imp = { ...nuevoImp(), ...o }; st.pantalla = 'imp'; st.paso = 1; }
-    else if (o.tipo === 'fotos') { st.foto = { ...nuevoFoto(), ...o }; st.pantalla = 'foto'; st.paso = 0; }
+    else if (o.tipo === 'fotos') { st.foto = { ...nuevoFoto(), ...o }; normalizarFotos(st.foto); st.pantalla = 'foto'; st.paso = 0; }
     else { st.etq = migrarEtq(o); st.zona = null; st.pantalla = 'etq'; st.paso = 2; }
     st.sel = null; st.edit = false; st.pag = 0; st.zf = 1;
     pintar(); guardarSesion();
