@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use tauri::Manager;
+use base64::Engine;
 
 const GUION_ESCANER: &str = include_str!("escaner.ps1");
 
@@ -114,6 +115,134 @@ async fn escanear(id: String, ppp: u32, color: bool) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Carpeta donde se empaqueta el motor de super-resolución Real-ESRGAN (si se incluyó al compilar).
+fn carpeta_ia(app: &tauri::AppHandle) -> Option<PathBuf> {
+    let dir = app.path().resource_dir().ok()?.join("realesrgan");
+    let exe = dir.join("realesrgan-ncnn-vulkan.exe");
+    if exe.exists() {
+        Some(dir)
+    } else {
+        None
+    }
+}
+
+/// Dice si la mejora con IA local (Real-ESRGAN) está disponible en esta instalación.
+#[tauri::command]
+fn ia_local_disponible(app: tauri::AppHandle) -> bool {
+    carpeta_ia(&app).is_some()
+}
+
+/// Mejora/agranda una foto con Real-ESRGAN (local, sin conexión). Entra y sale en base64 (JPEG/PNG).
+#[tauri::command]
+async fn mejorar_ia_local(app: tauri::AppHandle, entrada: String, escala: u32) -> Result<String, String> {
+    let dir = carpeta_ia(&app).ok_or_else(|| "La mejora con IA local no está incluida en esta versión.".to_string())?;
+    let escala = if escala == 2 || escala == 3 || escala == 4 { escala } else { 4 };
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(entrada.trim())
+        .map_err(|e| format!("imagen no válida: {e}"))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let tmp = std::env::temp_dir();
+        let id = format!("escaneator_ia_{}", std::process::id());
+        let ent = tmp.join(format!("{id}_in.png"));
+        let sal = tmp.join(format!("{id}_out.png"));
+        fs::write(&ent, &bytes).map_err(|e| e.to_string())?;
+        let exe = dir.join("realesrgan-ncnn-vulkan.exe");
+        let modelos = dir.join("models");
+        let mut orden = Command::new(&exe);
+        orden
+            .arg("-i").arg(&ent)
+            .arg("-o").arg(&sal)
+            .arg("-n").arg("realesrgan-x4plus")
+            .arg("-s").arg(escala.to_string())
+            .arg("-f").arg("png");
+        if modelos.exists() {
+            orden.arg("-m").arg(&modelos);
+        }
+        if let Some(p) = exe.parent() {
+            orden.current_dir(p);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            orden.creation_flags(0x0800_0000); // sin ventana negra
+        }
+        let salida = orden.output().map_err(|e| format!("no se pudo ejecutar el motor de IA: {e}"))?;
+        let _ = fs::remove_file(&ent);
+        if !salida.status.success() {
+            let err = String::from_utf8_lossy(&salida.stderr);
+            let _ = fs::remove_file(&sal);
+            return Err(if err.trim().is_empty() {
+                "el motor de IA no pudo procesar la foto (¿tarjeta gráfica sin Vulkan?)".into()
+            } else {
+                err.trim().to_string()
+            });
+        }
+        let out = fs::read(&sal).map_err(|e| e.to_string())?;
+        let _ = fs::remove_file(&sal);
+        Ok(base64::engine::general_purpose::STANDARD.encode(out))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Mejora una foto con la IA de Google (Gemini). Necesita la clave del usuario y conexión. Devuelve base64.
+#[tauri::command]
+async fn mejorar_ia_gemini(entrada: String, clave: String, modelo: String, instruccion: String) -> Result<String, String> {
+    let clave = clave.trim().to_string();
+    if clave.is_empty() {
+        return Err("Falta la clave de API de Gemini (ponla en Ajustes de IA).".into());
+    }
+    let modelo = if modelo.trim().is_empty() { "gemini-2.5-flash-image".to_string() } else { modelo.trim().to_string() };
+    let entrada = entrada.trim().to_string();
+    tauri::async_runtime::spawn_blocking(move || {
+        let url = format!(
+            "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+        );
+        let cuerpo = serde_json::json!({
+            "contents": [{
+                "parts": [
+                    { "text": instruccion },
+                    { "inline_data": { "mime_type": "image/jpeg", "data": entrada } }
+                ]
+            }]
+        });
+        let cli = reqwest::blocking::Client::builder()
+            .timeout(std::time::Duration::from_secs(120))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let resp = cli
+            .post(&url)
+            .header("x-goog-api-key", &clave)
+            .header("Content-Type", "application/json")
+            .json(&cuerpo)
+            .send()
+            .map_err(|e| format!("no se pudo conectar con Gemini: {e}"))?;
+        let estado = resp.status();
+        let txt = resp.text().map_err(|e| e.to_string())?;
+        let v: serde_json::Value = serde_json::from_str(&txt).map_err(|_| {
+            format!("respuesta no válida de Gemini (código {estado})")
+        })?;
+        if let Some(msg) = v.get("error").and_then(|e| e.get("message")).and_then(|m| m.as_str()) {
+            return Err(format!("Gemini: {msg}"));
+        }
+        let parts = v
+            .get("candidates").and_then(|c| c.get(0))
+            .and_then(|c| c.get("content")).and_then(|c| c.get("parts"))
+            .and_then(|p| p.as_array())
+            .ok_or_else(|| "Gemini no devolvió ninguna imagen.".to_string())?;
+        for parte in parts {
+            if let Some(d) = parte.get("inline_data").or_else(|| parte.get("inlineData"))
+                .and_then(|i| i.get("data")).and_then(|d| d.as_str())
+            {
+                return Ok(d.to_string());
+            }
+        }
+        Err("Gemini no devolvió ninguna imagen (puede haber rechazado la foto).".into())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -123,7 +252,10 @@ pub fn run() {
             leer_trabajo,
             borrar_trabajo,
             listar_escaneres,
-            escanear
+            escanear,
+            ia_local_disponible,
+            mejorar_ia_local,
+            mejorar_ia_gemini
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar Escaneator");

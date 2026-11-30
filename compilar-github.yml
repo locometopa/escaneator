@@ -22,6 +22,21 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm install
+      - name: Descargar Real-ESRGAN (mejora con IA local)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip'
+          $zip = Join-Path $env:RUNNER_TEMP 'realesrgan.zip'
+          $tmp = Join-Path $env:RUNNER_TEMP 'realesrgan'
+          $out = 'src-tauri/resources/realesrgan'
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $tmp -Force
+          $exe = Get-ChildItem $tmp -Recurse -Filter realesrgan-ncnn-vulkan.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item -Path (Join-Path $exe.Directory.FullName '*') -Destination $out -Recurse -Force
+          Get-ChildItem $out
       - run: npx tauri build
       - uses: actions/upload-artifact@v4
         with:

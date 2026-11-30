@@ -258,3 +258,5 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16
 .c.sl > span { display: flex; justify-content: space-between; }
 .c.sl > span b { color: var(--texto); font-weight: 600; }
 .editorFoto input[type=range] { width: 100%; }
+
+.editorFoto h4.efIa { margin: 12px 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--suave); }

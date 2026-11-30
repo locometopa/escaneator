@@ -105,7 +105,7 @@ function nuevoImp() {
 function nuevoFoto() {
   return { tipo: 'fotos', nombre: '', hoja: { ancho: 102, alto: 152 }, foto: { w: 102, h: 152 }, modo: 'cover', borde: 0, guias: false, fotos: [], ajusteX: 0, ajusteY: 0 };
 }
-const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null };
+const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null };
 const actual = () => (st.pantalla === 'imp' ? st.imp : st.pantalla === 'foto' ? st.foto : st.etq);
 const zonaAct = () => { const zs = st.etq.hoja.zonas; return zs.find((z) => z.id === st.zona) || zs[0]; };
 const cont = () => (st.pantalla === 'imp' ? st.imp : zonaAct()); // quién tiene los textos que se están editando
@@ -971,6 +971,49 @@ async function procesarFoto(foto) {
   } catch (e) { /* si falla, se deja el original */ foto.src = base; }
 }
 const filtroVivo = (a) => `brightness(${a.brillo}%) contrast(${a.contraste}%) saturate(${a.color}%)`;
+const IA = { clave: '', modelo: 'gemini-2.5-flash-image', promptGemini: 'Mejora esta foto: más nítida, con mejor color y detalle, sin cambiar lo que aparece.' };
+try { Object.assign(IA, JSON.parse(localStorage.getItem('esc:ia') || '{}')); } catch (e) { /* sin ajustes */ }
+const guardarIA = () => { try { localStorage.setItem('esc:ia', JSON.stringify(IA)); } catch (e) { /* sin sitio */ } };
+const soloB64 = (s) => (s.includes(',') ? s.slice(s.indexOf(',') + 1) : s);
+function comprobarIaLocal() {
+  if (st.iaLocal !== null || !esTauri) return;
+  st.iaLocal = false;
+  invoke('ia_local_disponible').then((v) => { st.iaLocal = !!v; if (st.pantalla === 'foto' && st.fotoSel) pintarDer(); }).catch(() => {});
+}
+async function reemplazarOriginal(f, b64) {
+  f.original = 'data:image/png;base64,' + b64.trim();
+  const i = await cargarImg(f.original); f.pxA = i.naturalWidth; f.pxH = i.naturalHeight;
+  await procesarFoto(f); pintar(); guardarSesion();
+}
+async function mejorarIaLocal() {
+  const f = st.foto.fotos.find((x) => x.id === st.fotoSel); if (!f) return;
+  if (!esTauri) { aviso('La mejora con IA solo funciona en el programa instalado.', true, 6000); return; }
+  if (!st.iaLocal) { aviso('Esta instalación no trae el motor de IA local.', true, 6000); return; }
+  const a = aviso('Agrandando y limpiando con IA… puede tardar unos segundos.', false, 180000);
+  try { await reemplazarOriginal(f, await invoke('mejorar_ia_local', { entrada: soloB64(f.original || f.src), escala: 4 })); aviso('Foto mejorada con IA.'); }
+  catch (e) { aviso('No se pudo mejorar: ' + e, true, 9000); } finally { a.remove(); }
+}
+async function mejorarIaGemini() {
+  const f = st.foto.fotos.find((x) => x.id === st.fotoSel); if (!f) return;
+  if (!esTauri) { aviso('La mejora con Gemini solo funciona en el programa instalado.', true, 6000); return; }
+  if (!IA.clave.trim()) { aviso('Primero pon tu clave de Gemini en Ajustes.', true); ajustesIA(); return; }
+  const a = aviso('Mejorando con Gemini…', false, 180000);
+  try { await reemplazarOriginal(f, await invoke('mejorar_ia_gemini', { entrada: soloB64(f.original || f.src), clave: IA.clave, modelo: IA.modelo, instruccion: IA.promptGemini })); aviso('Foto mejorada con Gemini.'); }
+  catch (e) { aviso('No se pudo mejorar con Gemini: ' + e, true, 9000); } finally { a.remove(); }
+}
+function ajustesIA() {
+  const d = dialogo(`<h2>Ajustes de mejora con IA</h2>
+    <label class="c"><span>Clave de API de Gemini</span><input type="password" id="iaKey" value="${esc(IA.clave)}" placeholder="Pega aquí tu clave"></label>
+    <label class="c" style="margin-top:8px"><span>Modelo de Gemini</span><input type="text" id="iaMod" value="${esc(IA.modelo)}"></label>
+    <label class="c" style="margin-top:8px"><span>Instrucción para Gemini</span><input type="text" id="iaPrompt" value="${esc(IA.promptGemini)}"></label>
+    <p class="nota">La clave se guarda solo en este equipo. Consíguela gratis en aistudio.google.com; la mejora con Gemini puede tener coste por foto.</p>
+    <div class="pie"><button data-r="0">Cancelar</button><button class="principal" data-r="1">Guardar</button></div>`);
+  d.onclick = (e) => {
+    const r = e.target.dataset.r; if (r === undefined) return;
+    if (r === '1') { IA.clave = $('#iaKey', d).value.trim(); IA.modelo = $('#iaMod', d).value.trim() || 'gemini-2.5-flash-image'; IA.promptGemini = $('#iaPrompt', d).value.trim() || IA.promptGemini; guardarIA(); aviso('Ajustes de IA guardados.'); }
+    d.close();
+  };
+}
 let tAjuste = null;
 function reprocesar(foto) {
   clearTimeout(tAjuste);
@@ -983,7 +1026,10 @@ function editorFoto(foto) {
     <div class="efPrev" id="efPrev"><img src="${foto.src}" style="filter:${filtroVivo(a)}"></div>
     ${sl('Brillo', 'brillo', 50, 150)}${sl('Contraste', 'contraste', 50, 150)}${sl('Color', 'color', 0, 200)}${sl('Nitidez', 'nitidez', 0, 100)}
     <div class="botones"><button id="fAuto" class="${a.auto ? 'activa' : ''}">Auto‑arreglo</button><button id="fReset" class="mini">Restablecer</button><button id="fEditDone" class="principal mini">Hecho</button></div>
-    <p class="nota">Las fotos se guardan a su máxima resolución para imprimir. Para agrandar una foto pequeña hace falta IA (ver abajo).</p></div>`;
+    <p class="nota">Las fotos se guardan a su máxima resolución para imprimir.</p>
+    <h4 class="efIa">Mejorar con IA</h4>
+    <div class="botones"><button id="iaLocal" ${st.iaLocal ? '' : 'disabled title="No incluida en esta instalación"'}>Agrandar y limpiar</button><button id="iaGemini">Mejorar con Gemini</button><button id="iaAjustes" class="mini">Ajustes</button></div>
+    <p class="nota">«Agrandar y limpiar» usa IA local (sin conexión). «Gemini» usa internet y tu clave, con coste por foto. Solo en el programa instalado.</p></div>`;
 }
 
 /* ---------- Fotos ---------- */
@@ -1045,9 +1091,7 @@ function derFotoFotos() {
     <label class="marca2"><input type="checkbox" data-k="guias" ${f.guias ? 'checked' : ''}><span>Líneas de corte entre fotos</span></label>
     <h3>Tus fotos</h3>
     <div class="botones"><button id="btnAddFoto" class="principal">+ Añadir fotos</button>${f.fotos.length ? '<button id="fVaciar" class="peligro">Quitar todas</button>' : ''}</div>
-    <div class="fotoLista">${f.fotos.map((pp, i) => `<div class="fotoItem ${pp.id === st.fotoSel ? 'sel' : ''}" data-fid="${pp.id}"><img src="${pp.src}"><div class="fotoCtl"><label class="c"><span>Copias</span><input type="number" min="1" data-fcopias="${i}" value="${pp.copias}"></label><div class="botones"><button data-fedit="${pp.id}" class="mini">${pp.id === st.fotoSel ? 'Cerrar' : 'Mejorar'}</button><button data-fgirar="${i}" class="mini">Girar</button><button data-fsubir="${i}" class="mini" ${i === 0 ? 'disabled' : ''}>↑</button><button data-fbajar="${i}" class="mini" ${i === f.fotos.length - 1 ? 'disabled' : ''}>↓</button><button data-fquitar="${i}" class="mini peligro">Quitar</button></div></div></div>`).join('') || '<p class="nota">Aún no has añadido fotos.</p>'}</div>
-    <h3>Mejorar con IA</h3>
-    <p class="nota">La mejora con inteligencia artificial (agrandar de verdad, quitar ruido, restaurar) aún no está disponible. Está pendiente de decidir con qué servicio. Las herramientas de arriba funcionan sin conexión.</p>`;
+    <div class="fotoLista">${f.fotos.map((pp, i) => `<div class="fotoItem ${pp.id === st.fotoSel ? 'sel' : ''}" data-fid="${pp.id}"><img src="${pp.src}"><div class="fotoCtl"><label class="c"><span>Copias</span><input type="number" min="1" data-fcopias="${i}" value="${pp.copias}"></label><div class="botones"><button data-fedit="${pp.id}" class="mini">${pp.id === st.fotoSel ? 'Cerrar' : 'Mejorar'}</button><button data-fgirar="${i}" class="mini">Girar</button><button data-fsubir="${i}" class="mini" ${i === 0 ? 'disabled' : ''}>↑</button><button data-fbajar="${i}" class="mini" ${i === f.fotos.length - 1 ? 'disabled' : ''}>↓</button><button data-fquitar="${i}" class="mini peligro">Quitar</button></div></div></div>`).join('') || '<p class="nota">Aún no has añadido fotos.</p>'}</div>`;
 }
 function derFotoImprimir() {
   const f = st.foto, n = itemsFoto(f).length, h = hojasFoto(f), pags = paginarFoto(f);
@@ -1073,6 +1117,9 @@ $('#der').addEventListener('click', async (ev) => {
   if (id === 'btnAddFoto') $('#ficheroFoto').click();
   else if (d.fedit) { st.fotoSel = d.fedit === st.fotoSel ? null : d.fedit; pintarDer(); }
   else if (id === 'fEditDone') { st.fotoSel = null; pintarDer(); }
+  else if (id === 'iaLocal') await mejorarIaLocal();
+  else if (id === 'iaGemini') await mejorarIaGemini();
+  else if (id === 'iaAjustes') ajustesIA();
   else if (id === 'fAuto') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.aj.auto = !pp.aj.auto; await procesarFoto(pp); pintarDer(); pintarCentro(); guardarSesion(); } }
   else if (id === 'fReset') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.aj = AJ0(); await procesarFoto(pp); pintarDer(); pintarCentro(); guardarSesion(); } }
   else if (id === 'fVaciar') { if (await confirmar('¿Quitar todas las fotos?', 'Quitar')) { f.fotos = []; st.fotoSel = null; st.pag = 0; pintar(); guardarSesion(); } }
@@ -1248,7 +1295,7 @@ lz.addEventListener('pointerdown', (ev) => { // clic fuera del papel: deja de es
 lz.addEventListener('click', async (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   const d = t.dataset, e = st.etq;
-  if (d.ir) { st.pantalla = d.ir; st.paso = 0; st.sel = null; st.edit = false; st.zf = 1; pintar(); }
+  if (d.ir) { st.pantalla = d.ir; st.paso = 0; st.sel = null; st.edit = false; st.zf = 1; pintar(); if (d.ir === 'foto') comprobarIaLocal(); }
   else if (d.abrir) abrirTrabajo(d.abrir);
   else if (d.borrar) { if (await confirmar(`¿Borrar «${d.borrar}»? No se puede deshacer.`, 'Borrar')) { try { await almacen.borrar(d.borrar); } catch (x) { aviso('No se pudo borrar: ' + x, true); } pintarInicio(); } }
   else if (d.plantilla !== undefined) { e.hoja = hojaDe(PLANTILLAS[+d.plantilla].h, e.hoja); encajarHoja(e.hoja); st.zona = null; e.usadas = []; st.pag = 0; pintar(); guardarSesion(); }

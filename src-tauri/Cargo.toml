@@ -1,6 +1,6 @@
 [package]
 name = "escaneator"
-version = "0.5.0"
+version = "0.6.0"
 description = "Escaneator: etiquetas e impresos rellenados sobre una hoja escaneada"
 edition = "2021"
 
@@ -15,6 +15,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "native-tls"] }
 
 [profile.release]
 opt-level = "s"

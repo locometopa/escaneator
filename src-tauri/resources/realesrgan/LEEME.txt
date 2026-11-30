@@ -1,0 +1,1 @@
+Aquí se incluye Real-ESRGAN (mejora con IA local) al compilar en GitHub.
