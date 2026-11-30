@@ -1,7 +1,7 @@
 # Escaneator — resumen para continuar
 
 Documento de traspaso: todo lo necesario para seguir el proyecto en otra conversación u otra herramienta.
-Fecha: 15 de noviembre de 2026 · Versión actual: **0.3.0**
+Fecha: 15 de noviembre de 2026 · Versión actual: **0.4.0**
 
 ## Qué es
 
@@ -51,25 +51,31 @@ escaneator/
 └─ CONTINUAR.md              Este documento
 ```
 
-## Cómo funciona la interfaz (0.3)
+## Cómo funciona la interfaz (0.4)
 
-Pantalla de inicio con dos tarjetas y trabajos guardados. Después, pasos guiados con «Atrás / Siguiente».
+Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trabajos guardados. Después, pasos guiados con «Atrás / Siguiente».
 
 **Etiquetas**: Hoja → Diseño → Datos → Imprimir
 - *Hoja*: una hoja puede tener varios tamaños de etiqueta, cada uno con sus columnas, filas, medidas y posición. Hay dos pestañas: «Elegir una plantilla» (galería con el dibujo de cada plantilla, A4 y rollo, y medidas editables en mm a la derecha; hay una de ejemplo, «Hojas con varios tamaños») y «Colocar las etiquetas a mano» (cada tamaño se arrastra a su sitio y se le da medida tirando de la esquina; botón «+ Añadir otro tamaño de etiqueta»). Se puede poner debajo una foto o un escaneo de la hoja para calcarla y colocar los tamaños encima.
+  Hay botones de tamaños de página habituales (A4, A4 horizontal, A5, A5 horizontal, A3, A6, Carta, Oficio, B5) además del personalizado (ancho/alto a mano). Al cambiar de página, mover o teclear medidas, las etiquetas que se saldrían se recortan o se reducen en número para caber (encaje automático).
 - *Diseño*: clic en un hueco y se escribe ahí mismo; arrastrar para mover; barrita flotante (tamaño, negrita,
   alineación, letra, duplicar, borrar). Los datos que cambian son **fichas de color** que se arrastran a la etiqueta.
   También imágenes o logo. Se elige qué tamaño se diseña, y un botón copia el diseño a los demás tamaños (adaptado en proporción).
-  Ejemplos para empezar: Dirección, Precio, Nombre grande, Producto y fecha, Archivador y Remitente. Se adaptan a la medida de la etiqueta y traen datos de muestra.
+  Ejemplos para empezar agrupados por categorías: Básicos; Cocina (especias, tarro/conserva, congelador, fecha de apertura); Hogar (caja de guardado, nombre para el colegio, cable/enchufe, archivador); Lavandería (cuidado de la ropa, nombre en ropa); Negocio (precio, envío, empresa/remite, talla, producto y fecha). Se adaptan a la medida de la etiqueta y traen datos de muestra.
 - *Datos*: tabla (a mano, importar Excel/CSV, pegar desde Excel), casilla por fila y copias. Si el diseño no usa
   fichas, solo pregunta cuántas etiquetas.
 - *Imprimir*: vista de la hoja; clic en las posiciones ya usadas para saltarlas (solo primera hoja); borde de prueba;
   ajuste de impresora en mm. Se marca qué tamaños se imprimen.
 
 **Impresos**: Hoja → Rellenar → Imprimir
-- *Hoja*: escanear (solo programa instalado) o abrir foto/PDF; tamaño de hoja; girar; colocar la imagen.
+- *Hoja*: escanear (solo programa instalado) o abrir foto/PDF; tamaño de hoja (la lista también incluye esos tamaños de página habituales); girar; colocar la imagen.
 - *Rellenar*: clic donde se quiera escribir; arrastrar; flechas mueven 0,5 mm.
 - *Imprimir*: solo sale el texto; casilla para imprimir también la imagen (prueba en folio blanco); ajuste en mm.
+
+**Fotografías**: Fotos → Imprimir (tercera tarjeta del inicio)
+- *Fotos*: elegir tamaño de papel (10×15, 13×18, 15×20, 9×13, cuadrada, carné, A4, Carta) y tamaño de cada foto; colocar varias por página en una rejilla automática centrada, o «una foto por hoja»; girar el tamaño; ajuste de imagen «rellenar (recorta)» o «entera (con bordes)»; borde blanco en mm; líneas de corte; añadir varias fotos a la vez; copias por foto; girar, reordenar o quitar cada foto.
+- *Imprimir*: imprime en papel del tamaño elegido.
+- Modelo interno: `st.foto` con hoja, foto `{w,h}`, modo cover/contain, borde, guias y `fotos[]`. La rejilla se calcula con `rejillaFoto`.
 
 **Detalles internos útiles**
 - Por dentro los datos se guardan en el texto como `{Columna}`; en pantalla se pintan como fichas y al imprimir se
@@ -77,6 +83,7 @@ Pantalla de inicio con dos tarjetas y trabajos guardados. Después, pasos guiado
 - La misma función dibuja en pantalla y en papel, en milímetros reales; se imprime con `window.print()` y
   `@page { size: ANCHO ALTO; margin: 0 }`.
 - Trabajos guardados como `.json` en `Documentos\Escaneator` (en navegador, en `localStorage`).
+- Encaje automático de las etiquetas en la página con las funciones `encajarZona` y `encajarHoja`. El modo foto (`st.foto`) tiene su propio modelo (ver Fotografías).
 - `app.js` detecta si corre dentro de Tauri (`window.__TAURI__`); si no, funciona en modo prueba de navegador.
 - La hoja guarda sus tamaños en `hoja.zonas[]`: cada zona tiene x, y, cols, filas, w, h, sepH, sepV, campos[] y activo. Los trabajos guardados con el formato anterior se convierten solos al abrirlos.
 
@@ -120,5 +127,5 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 ## Texto para pegar al empezar en otro sitio
 
 > Sigo con mi programa Escaneator (Tauri 2, Rust + web) en `C:\Proyectos\escaneator`. Lee `CONTINUAR.md` y
-> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.3) funciona en navegador. Está en GitHub y el
+> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.4) funciona en navegador. Está en GitHub y el
 > instalador de Windows se compila con GitHub Actions; falta probar con escáner e impresora reales. Respóndeme en español.
