@@ -1,7 +1,7 @@
 # Escaneator — resumen para continuar
 
 Documento de traspaso: todo lo necesario para seguir el proyecto en otra conversación u otra herramienta.
-Fecha: 15 de noviembre de 2026 · Versión actual: **0.4.0**
+Fecha: 15 de noviembre de 2026 · Versión actual: **0.6.0**
 
 ## Qué es
 
@@ -51,7 +51,7 @@ escaneator/
 └─ CONTINUAR.md              Este documento
 ```
 
-## Cómo funciona la interfaz (0.4)
+## Cómo funciona la interfaz (0.6)
 
 Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trabajos guardados. Después, pasos guiados con «Atrás / Siguiente».
 
@@ -75,7 +75,14 @@ Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trab
 **Fotografías**: Fotos → Imprimir (tercera tarjeta del inicio)
 - *Fotos*: elegir tamaño de papel (10×15, 13×18, 15×20, 9×13, cuadrada, carné, A4, Carta) y tamaño de cada foto; colocar varias por página en una rejilla automática centrada, o «una foto por hoja»; girar el tamaño; ajuste de imagen «rellenar (recorta)» o «entera (con bordes)»; borde blanco en mm; líneas de corte; añadir varias fotos a la vez; copias por foto; girar, reordenar o quitar cada foto.
 - *Imprimir*: imprime en papel del tamaño elegido.
+- Mejora local (sin conexión) con el botón «Mejorar»: brillo, contraste, color (saturación), nitidez, «Auto‑arreglo» (niveles automáticos) y «Restablecer». Se guarda a máxima resolución y sin destruir el original (salvo con IA, que lo reemplaza).
+- Mejora con IA (solo en el programa instalado):
+  - «Agrandar y limpiar»: IA local Real-ESRGAN, sin conexión, sin clave y sin coste; agranda x4 y limpia. Necesita GPU compatible con Vulkan. Si el motor no está incluido, el botón sale desactivado.
+  - «Mejorar con Gemini»: IA de Google por internet; clave de API propia (en «Ajustes», solo en ese equipo); coste por foto. Modelo por defecto gemini-2.5-flash-image (configurable).
+  - Ambas reemplazan el original por la versión mejorada; los ajustes manuales siguen encima.
+  - DeepSeek descartado: no tiene API para imágenes, solo texto.
 - Modelo interno: `st.foto` con hoja, foto `{w,h}`, modo cover/contain, borde, guias y `fotos[]`. La rejilla se calcula con `rejillaFoto`.
+- Modelo de la mejora: cada foto guarda `original` + `src` procesado + `aj` {brillo,contraste,color,nitidez,auto}. Funciones: `procesarFoto`, `autoNiveles`, `enfocar`.
 
 **Detalles internos útiles**
 - Por dentro los datos se guardan en el texto como `{Columna}`; en pantalla se pintan como fichas y al imprimir se
@@ -86,6 +93,10 @@ Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trab
 - Encaje automático de las etiquetas en la página con las funciones `encajarZona` y `encajarHoja`. El modo foto (`st.foto`) tiene su propio modelo (ver Fotografías).
 - `app.js` detecta si corre dentro de Tauri (`window.__TAURI__`); si no, funciona en modo prueba de navegador.
 - La hoja guarda sus tamaños en `hoja.zonas[]`: cada zona tiene x, y, cols, filas, w, h, sepH, sepV, campos[] y activo. Los trabajos guardados con el formato anterior se convierten solos al abrirlos.
+- Comandos nativos nuevos de la mejora con IA (en Rust, `lib.rs`):
+  - `ia_local_disponible`: indica si el motor local está disponible.
+  - `mejorar_ia_local`: Real-ESRGAN empaquetado en `resources/realesrgan`, descargado por GitHub Actions al compilar.
+  - `mejorar_ia_gemini`: HTTP a `generativelanguage.googleapis.com` con reqwest + native-tls. La clave de Gemini se guarda en `localStorage` con la clave `esc:ia`.
 
 ## Estado: qué está probado y qué no
 
@@ -106,6 +117,7 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 
 1. Instalar y probar con escáner e impresora reales; afinar `escaner.ps1` si el escáner no responde.
 2. Probar etiquetas en un folio normal con «Dibujar el borde» y ajustar medidas de las plantillas.
+3. Probar la mejora con IA en Windows real: con GPU compatible con Vulkan (Real-ESRGAN) y con una clave de Gemini.
 
 ## Ideas apuntadas, sin hacer
 
@@ -127,5 +139,5 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 ## Texto para pegar al empezar en otro sitio
 
 > Sigo con mi programa Escaneator (Tauri 2, Rust + web) en `C:\Proyectos\escaneator`. Lee `CONTINUAR.md` y
-> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.4) funciona en navegador. Está en GitHub y el
+> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.6) funciona en navegador. Está en GitHub y el
 > instalador de Windows se compila con GitHub Actions; falta probar con escáner e impresora reales. Respóndeme en español.
