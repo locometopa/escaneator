@@ -3,7 +3,7 @@
 Programa para imprimir **etiquetas** y para **rellenar impresos o folletos ya impresos**: se escanea la hoja,
 se escribe encima en pantalla y al imprimir solo sale lo escrito, colocado en su sitio sobre el original.
 
-Versión 0.6.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
+Versión 0.7.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
 
 ## Cómo se maneja
 
@@ -33,15 +33,18 @@ Los datos que cambian en cada etiqueta son fichas de color que se arrastran al d
 - Ajuste de la impresora en milímetros por si todo sale desplazado.
 
 **Fotografías**
-- Elegir el tamaño del papel (10×15, 13×18, 15×20, 9×13, cuadrada, carné, A4, Carta) y el de cada foto.
-- Varias fotos por página en una rejilla automática centrada, o una foto por hoja. Se puede girar el tamaño.
-- Ajuste de la imagen «rellenar (recorta)» o «entera (con bordes)», borde blanco en mm y líneas de corte.
+- Menús ordenados por secciones: **Hoja**, **Tamaño de cada foto**, **Encuadre**, **Marco blanco (mm)** y **Tus fotos**.
+- Tamaño de papel (10×15, 13×18, 15×20, 9×13, cuadrada, carné, A4, Carta) y orientación **Vertical** u **Horizontal**.
+- **Una por hoja**, o varias fotos por página en una rejilla automática centrada.
+- Encuadre con el ratón: se arrastra la foto dentro de su hueco, en la hoja y en el editor, y hay zoom. «Rellenar» recorta; «Entera» la muestra completa.
+- Marco blanco independiente en Arriba, Abajo, Izquierda y Derecha, con «Los 4 iguales» y «Sin marco». Líneas de corte.
 - Añadir varias fotos a la vez, copias por foto, y girar, reordenar o quitar cada una.
 - Se imprime en papel del tamaño elegido.
-- Mejora de cada foto con el botón «Mejorar»:
-  - Ajustes manuales en local (sin conexión): brillo, contraste, color (saturación) y nitidez, con deslizadores.
-  - «Auto‑arreglo»: ajusta los niveles solo; corrige fotos apagadas o lavadas.
+- Botón «Editar» en una foto: abre un editor propio con botón «Volver».
+  - Vista grande para encuadrar arrastrando, con zoom, Centrar, Girar 90°, Espejo.
+  - Color y luz: brillo, contraste, color, nitidez, «Auto‑arreglo», Blanco y negro y Restablecer. Los ajustes manuales son locales (sin conexión).
   - «Restablecer»: vuelve a la foto original.
+  - «Aplicar color y marco a todas»: pasa el mismo color y marco al resto de fotos.
   - Se guarda a máxima resolución; sin IA, el original se conserva y los ajustes se aplican encima.
   - Mejora con IA (solo en el programa instalado):
     - «Agrandar y limpiar»: IA local (Real-ESRGAN). Sin conexión, sin clave y sin coste. Agranda x4 y limpia la foto. Necesita tarjeta gráfica compatible con Vulkan.
