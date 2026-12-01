@@ -136,6 +136,11 @@ fn ia_local_disponible(app: tauri::AppHandle) -> bool {
 #[tauri::command]
 async fn mejorar_ia_local(app: tauri::AppHandle, entrada: String, escala: u32) -> Result<String, String> {
     let dir = carpeta_ia(&app).ok_or_else(|| "La mejora con IA local no está incluida en esta versión.".to_string())?;
+    // Tauri devuelve la ruta con el prefijo extendido \\?\, que Real-ESRGAN no entiende al abrir el modelo.
+    let dir = {
+        let s = dir.to_string_lossy();
+        PathBuf::from(s.strip_prefix(r"\\?\").map(|x| x.to_string()).unwrap_or_else(|| s.into_owned()))
+    };
     let escala = if escala == 2 || escala == 3 || escala == 4 { escala } else { 4 };
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(entrada.trim())
