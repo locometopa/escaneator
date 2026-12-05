@@ -495,7 +495,7 @@ function pintar() {
   $('#nombreTrabajo').textContent = ini ? '' : (actual().nombre || 'Sin guardar');
   if (!ini) {
     const ultimo = st.paso === pasos.length - 1;
-    $('#btnSiguiente').textContent = ultimo ? 'Imprimir' : `Siguiente: ${pasos[st.paso + 1]} →`;
+    $('#btnSiguiente').textContent = ultimo ? 'Imprimir…' : `Siguiente: ${pasos[st.paso + 1]} →`;
     $('#btnAtras').textContent = st.paso === 0 ? '← Inicio' : '← Atrás';
   }
   pintarTitulo(); pintarDer(); pintarCentro();
@@ -559,6 +559,14 @@ function pintarEstado() {
 }
 function libre(html) { const l = $('#lienzo'); l.className = 'libre'; l.innerHTML = html; return l; }
 const campoNum = (etq, attr, v, paso = 0.1) => `<label class="c"><span>${etq}</span><input type="number" step="${paso}" ${attr} value="${v}"></label>`;
+/* Sección plegable del panel; recuerda si el usuario la abrió o la cerró. */
+const secAbiertas = {};
+function seccion(clave, titulo, cuerpo, abierta = true) {
+  const ab = clave in secAbiertas ? secAbiertas[clave] : abierta;
+  return `<details class="sec" data-sec="${clave}" ${ab ? 'open' : ''}><summary>${titulo}</summary><div class="secCuerpo">${cuerpo}</div></details>`;
+}
+/* Elección entre opciones (una u otra), como un interruptor de varias posiciones. */
+const seg = (attr, opciones, actual) => `<div class="seg">${opciones.map(([v, t]) => `<button ${attr}="${v}" class="${v === actual ? 'activa' : ''}">${t}</button>`).join('')}</div>`;
 const ajusteHTML = (o) => `<details><summary>¿Sale desplazado al imprimir?</summary>
   <div class="fila">${campoNum('Mover a la derecha (mm)', 'data-k="ajusteX"', o.ajusteX)}${campoNum('Mover hacia abajo (mm)', 'data-k="ajusteY"', o.ajusteY)}</div>
   <p class="nota">Con números negativos se mueve al lado contrario.</p></details>`;
@@ -668,22 +676,19 @@ function derHoja() {
   const h = st.etq.hoja, za = zonaAct(), varias = h.zonas.length > 1, c = h.calco;
   const z4 = (z, k, v, paso) => `data-z="${z.id}" data-zk="${k}"` + (paso ? ' min="1"' : '');
   return `${st.vistaHoja === 'mano' ? '' : `<div class="vistaHoja" id="vistaHoja">${svgHoja(h)}</div>`}
-    <h3>Tamaño de la hoja</h3>
-    <div class="chipsHoja">${PAPELES.map((x, k) => `<button data-papel="${k}" class="${x.ancho === h.ancho && x.alto === h.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
-    <div class="fila">${campoNum('Ancho (mm)', 'data-ha="ancho"', h.ancho)}${campoNum('Alto (mm)', 'data-ha="alto"', h.alto)}</div>
-    <h3>Etiquetas (mm)</h3>
-    ${h.zonas.map((z, k) => `<div class="grupo ${z === za && varias ? 'sel' : ''}" style="border-left-color:${ZC[k % ZC.length]}" data-grupo="${z.id}">
+    ${seccion('eHoja', 'Tamaño de la hoja', `<div class="chipsHoja">${PAPELES.map((x, k) => `<button data-papel="${k}" class="${x.ancho === h.ancho && x.alto === h.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
+    <div class="fila">${campoNum('Ancho (mm)', 'data-ha="ancho"', h.ancho)}${campoNum('Alto (mm)', 'data-ha="alto"', h.alto)}</div>`)}
+    ${seccion('eEtq', 'Medidas de las etiquetas (mm)', `${h.zonas.map((z, k) => `<div class="grupo ${z === za && varias ? 'sel' : ''}" style="border-left-color:${ZC[k % ZC.length]}" data-grupo="${z.id}">
       ${varias ? `<div class="cabGrupo"><b>Tamaño ${k + 1}</b><span>${z.cols * z.filas} etiqueta${z.cols * z.filas === 1 ? '' : 's'}</span><button class="mini peligro" data-quitar-zona="${z.id}">Quitar</button></div>` : ''}
       <div class="fila">${campoNum('Columnas', z4(z, 'cols', 0, 1), z.cols, 1)}${campoNum('Filas', z4(z, 'filas', 0, 1), z.filas, 1)}</div>
       <div class="fila">${campoNum('Ancho', z4(z, 'w'), z.w)}${campoNum('Alto', z4(z, 'h'), z.h)}</div>
       <div class="fila">${campoNum('Desde la izquierda', z4(z, 'x'), z.x)}${campoNum('Desde arriba', z4(z, 'y'), z.y)}</div>
       <div class="fila">${campoNum('Hueco entre columnas', z4(z, 'sepH'), z.sepH)}${campoNum('Hueco entre filas', z4(z, 'sepV'), z.sepV)}</div></div>`).join('')}
     <div class="botones"><button id="addZona">+ Añadir otro tamaño de etiqueta</button></div>
-    <div id="alertaHoja"></div>
-    <h3>Calcar tu hoja</h3>
-    <p class="nota">Pon debajo una foto o un escaneo de tu hoja de etiquetas y coloca los tamaños encima.</p>
+    <div id="alertaHoja"></div>`)}
+    ${seccion('eCalco', 'Calcar tu hoja con una foto', `<p class="nota">Pon debajo una foto o un escaneo de tu hoja de etiquetas y coloca los tamaños encima. Útil si tu hoja no está en las plantillas.</p>
     <div class="botones">${esTauri ? '<button id="btnEscanearCalco">Escanear la hoja</button>' : ''}<button id="btnCalco">Abrir una foto…</button>${c ? '<button id="quitarCalco" class="peligro">Quitar</button>' : ''}</div>
-    ${c ? `<div class="fila tres">${campoNum('Izquierda', 'data-cal="x"', c.x)}${campoNum('Arriba', 'data-cal="y"', c.y)}${campoNum('Ancho', 'data-cal="w"', c.w)}</div><p class="nota">Mueve o estira la foto (en mm) hasta que coincida con la hoja.</p>` : ''}
+    ${c ? `<div class="fila tres">${campoNum('Izquierda', 'data-cal="x"', c.x)}${campoNum('Arriba', 'data-cal="y"', c.y)}${campoNum('Ancho', 'data-cal="w"', c.w)}</div><p class="nota">Mueve o estira la foto (en mm) hasta que coincida con la hoja.</p>` : ''}`, !!c)}
     <div class="botones" style="margin-top:14px"><button id="deCero" class="mini">Empezar unas etiquetas de cero</button></div>`;
 }
 function alertaHoja() {
@@ -776,17 +781,13 @@ function derDiseno() {
   return (zs.length > 1 ? `<h3>¿Qué tamaño estás diseñando?</h3>
     <div class="chipsHoja">${zs.map((z, k) => `<button data-zona="${z.id}" class="${z === za ? 'activa' : ''}" style="border-left:5px solid ${ZC[k % ZC.length]}">${k + 1} · ${fmt(z.w)} × ${fmt(z.h)} mm</button>`).join('')}</div>
     <div class="botones"><button id="copiarDiseno" class="mini">Copiar este diseño a los demás tamaños</button></div>` : '') + `
-    <h3>Plantillas de etiqueta</h3>
-    <p class="nota">Elige una para empezar; luego la mueves y la cambias a tu gusto.</p>
-    <div class="ejemplos">${(() => { let g = ''; return EJEMPLOS.map((x, i) => `${x.g !== g ? `<h4>${g = x.g}</h4>` : ''}<button class="ej" data-ejemplo="${i}"><div class="mini"></div><span>${x.n}</span></button>`).join(''); })()}</div>
-    <h3>Datos que cambian en cada etiqueta</h3>
-    <div class="fichas">${e.columnas.map((n, i) => `<button class="fichaBtn" draggable="true" data-ficha="${esc(n)}" style="background:${colorCol(i)}">${esc(n)}</button>`).join('')}</div>
+    ${seccion('dDatos', 'Datos que cambian en cada etiqueta', `<div class="fichas">${e.columnas.map((n, i) => `<button class="fichaBtn" draggable="true" data-ficha="${esc(n)}" style="background:${colorCol(i)}">${esc(n)}</button>`).join('')}</div>
     <div class="botones"><button id="nuevoDato" class="mini">+ Otro dato</button></div>
-    <div class="pista"><b>1</b><span><strong>Arrastra una ficha</strong> a la etiqueta (o haz clic en ella). En cada etiqueta se cambiará por su dato.</span></div>
-    <div class="pista"><b>2</b><span><strong>Haz clic en un hueco</strong> de la etiqueta y escribe lo que deba salir igual en todas.</span></div>
-    <div class="pista"><b>3</b><span><strong>Arrastra</strong> para colocar. Con la barrita que aparece cambias el tamaño de la letra.</span></div>
-    <h3>Imagen</h3>
-    <div class="botones"><button id="addImagen">+ Imagen o logo</button></div>`;
+    <p class="nota">Arrastra una ficha a la etiqueta (o haz clic en ella): en cada etiqueta se cambiará por su dato.</p>`)}
+    ${seccion('dTexto', 'Texto fijo e imagen', `<p class="nota">Haz clic en un hueco de la etiqueta y escribe lo que deba salir igual en todas. Arrastra para colocarlo; con la barrita que aparece cambias la letra.</p>
+    <div class="botones"><button id="addImagen">+ Imagen o logo</button></div>`)}
+    ${seccion('dPlant', 'Empezar desde una plantilla', `<p class="nota">Cambia el diseño actual por uno de ejemplo; luego lo ajustas a tu gusto.</p>
+    <div class="ejemplos">${(() => { let g = ''; return EJEMPLOS.map((x, i) => `${x.g !== g ? `<h4>${g = x.g}</h4>` : ''}<button class="ej" data-ejemplo="${i}"><div class="mini"></div><span>${x.n}</span></button>`).join(''); })()}</div>`)}`;
 }
 
 /* ---------- Etiquetas · paso 3: datos ---------- */
@@ -877,6 +878,7 @@ function pintarHoja() {
     pintarCentro(); pintarDer(); guardarSesion();
   };
 }
+const pistaImprimir = '<p class="nota irImprimir">Cuando esté bien, pulsa <b>Imprimir…</b> abajo a la derecha.</p>';
 function derImprimirEtq() {
   const e = st.etq, pags = paginar(e), total = etiquetasAImprimir(e).length, usadas = e.usadas.filter(Boolean).length;
   return `<h3>Resumen</h3><p style="font-size:17px;margin:4px 0"><b>${total}</b> etiqueta${total === 1 ? '' : 's'} en <b>${pags.length}</b> hoja${pags.length === 1 ? '' : 's'}</p>
@@ -885,9 +887,7 @@ function derImprimirEtq() {
     ${usadas ? '<div class="botones"><button class="mini" id="limpiarUsadas">Quitar todas las marcas</button></div>' : ''}
     ${e.hoja.zonas.length > 1 ? `<h3>Tamaños que se imprimen</h3>${e.hoja.zonas.map((z, k) => `<label class="marca2"><input type="checkbox" data-activa="${z.id}" ${z.activo !== false ? 'checked' : ''}><span style="border-left:5px solid ${ZC[k % ZC.length]};padding-left:8px">Tamaño ${k + 1} · ${fmt(z.w)} × ${fmt(z.h)} mm (${z.cols * z.filas})</span></label>`).join('')}` : ''}
     <label class="marca2"><input type="checkbox" data-k="borde" ${e.borde ? 'checked' : ''}><span>Dibujar el borde de cada etiqueta (para probar antes en un folio normal)</span></label>
-    ${ajusteHTML(e)}
-    <button class="principal enorme" id="imprimir">Imprimir</button>
-    <p class="nota">En la ventana de impresión deja los márgenes en «Ninguno» y la escala al 100 %.</p>`;
+    ${pistaImprimir}`;
 }
 
 /* ---------- Impresos ---------- */
@@ -909,16 +909,15 @@ function pintarImpHoja() {
 }
 function derImpHoja() {
   const i = st.imp, f = i.fondo;
-  return `<h3>Tamaño de la hoja</h3>
-    <div class="chipsHoja">${HOJAS.map((h, k) => `<button data-hoja="${k}" class="${h.ancho === i.hoja.ancho && h.alto === i.hoja.alto ? 'activa' : ''}">${h.n}</button>`).join('')}</div>
-    <div class="fila">${campoNum('Ancho (mm)', 'data-ih="ancho"', i.hoja.ancho)}${campoNum('Alto (mm)', 'data-ih="alto"', i.hoja.alto)}</div>
-    ${esTauri ? `<h3>Escáner</h3><div class="fila"><label class="c"><span>Aparato</span><select id="selEscaner"><option value="">Buscando…</option></select></label>
-      <label class="c"><span>Calidad</span><select id="selPpp"><option value="150">Normal</option><option value="200" selected>Buena</option><option value="300">Alta</option></select></label></div>` : ''}
-    ${f ? `<h3>Imagen de la hoja</h3><div class="botones">${esTauri ? '<button id="btnEscanear">Escanear otra vez</button>' : ''}<button id="btnFondo">Abrir otra</button><button id="btnGirar">Girar</button><button id="btnQuitarFondo" class="peligro">Quitar</button></div>
+  return `${seccion('iHoja', 'Tamaño de la hoja', `<div class="chipsHoja">${HOJAS.map((h, k) => `<button data-hoja="${k}" class="${h.ancho === i.hoja.ancho && h.alto === i.hoja.alto ? 'activa' : ''}">${h.n}</button>`).join('')}</div>
+    <div class="fila">${campoNum('Ancho (mm)', 'data-ih="ancho"', i.hoja.ancho)}${campoNum('Alto (mm)', 'data-ih="alto"', i.hoja.alto)}</div>`)}
+    ${esTauri ? seccion('iEsc', 'Escáner', `<div class="fila"><label class="c"><span>Aparato</span><select id="selEscaner"><option value="">Buscando…</option></select></label>
+      <label class="c"><span>Calidad</span><select id="selPpp"><option value="150">Normal</option><option value="200" selected>Buena</option><option value="300">Alta</option></select></label></div>`) : ''}
+    ${f ? seccion('iImg', 'Imagen de la hoja', `<div class="botones">${esTauri ? '<button id="btnEscanear">Escanear otra vez</button>' : ''}<button id="btnFondo">Abrir otra</button><button id="btnGirar">Girar</button><button id="btnQuitarFondo" class="peligro">Quitar</button></div>
       <details><summary>¿La imagen no coincide con la hoja?</summary>
       <div class="fila tres">${campoNum('Izquierda', 'data-f="x"', f.x)}${campoNum('Arriba', 'data-f="y"', f.y)}${campoNum('Ancho', 'data-f="w"', f.w)}</div>
       <div class="botones"><button id="btnAjustarFondo" class="mini">Encajar la imagen en la hoja</button></div>
-      <p class="nota">Medidas en milímetros. Lo normal es no tocar nada si la has escaneado desde aquí.</p></details>` : ''}
+      <p class="nota">Medidas en milímetros. Lo normal es no tocar nada si la has escaneado desde aquí.</p></details>`) : ''}
     <div class="botones" style="margin-top:18px"><button id="deCero" class="mini">Empezar un impreso de cero</button></div>`;
 }
 function pintarImpRellenar() { const i = st.imp; montarEditor(i.hoja.ancho, i.hoja.alto, i, { fondo: i.fondo, opFondo: i.opFondo, tam: 11, anchoNuevo: 80, tope: 1.5, soloAncho: true }); }
@@ -938,10 +937,8 @@ function derImpRevisar() {
   const i = st.imp;
   return `<div class="pista"><b>☝</b><span>La hoja se ve atenuada porque <strong>no se imprime</strong>: solo sale el texto, encima del impreso original que pongas en la impresora.</span></div>
     <label class="marca2"><input type="checkbox" data-k="conFondo" ${i.conFondo ? 'checked' : ''}><span>Imprimir también la imagen de la hoja (para hacer una prueba en un folio en blanco)</span></label>
-    ${ajusteHTML(i)}
-    <button class="principal enorme" id="imprimir">Imprimir</button>
-    <p class="nota">En la ventana de impresión deja los márgenes en «Ninguno» y la escala al 100 %.</p>
-    <p class="nota">Consejo: imprime primero en un folio normal y míralo al trasluz sobre el impreso.</p>`;
+    <p class="nota">Consejo: imprime primero en un folio normal y míralo al trasluz sobre el impreso.</p>
+    ${pistaImprimir}`;
 }
 
 /* ---------- Mejora de fotos (local) ---------- */
@@ -1186,41 +1183,41 @@ function derFotoFotos() {
   if (sel) return derFotoEditor(sel);
   const rej = rejillaFoto(f), vertical = f.foto.h >= f.foto.w, col = f.disp === 'collage';
   const papeles = [...FOTOS_TAM.map((x) => ({ n: x.n, a: x.w, al: x.h })), { n: 'A4', a: 210, al: 297 }, { n: 'Carta', a: 216, al: 279 }];
-  return `<h3>Hoja</h3>
-    <div class="chipsHoja">${papeles.map((x) => `<button data-fpapel="${x.a}x${x.al}" class="${x.a === f.hoja.ancho && x.al === f.hoja.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
-    <div class="fila">${campoNum('Ancho (mm)', 'data-fh="ancho"', f.hoja.ancho)}${campoNum('Alto (mm)', 'data-fh="alto"', f.hoja.alto)}</div>
-    <h3>Disposición</h3>
-    <div class="botones"><button data-fdisp="collage" class="${col ? 'activa' : ''}">Collage (rellena la hoja)</button><button data-fdisp="tam" class="${col ? '' : 'activa'}">Tamaño exacto</button></div>
+  const listaFotos = f.fotos.map((pp, i) => `<div class="fotoItem" data-fid="${pp.id}"><img src="${pp.src}"><div class="fotoCtl"><label class="c"><span>Copias</span><input type="number" min="1" data-fcopias="${i}" value="${pp.copias}"></label><div class="botones"><button data-fedit="${pp.id}" class="mini principal">Editar</button><button data-fgirar="${i}" class="mini">Girar</button><button data-fsubir="${i}" class="mini" ${i === 0 ? 'disabled' : ''} title="Subir">↑</button><button data-fbajar="${i}" class="mini" ${i === f.fotos.length - 1 ? 'disabled' : ''} title="Bajar">↓</button><button data-fquitar="${i}" class="mini peligro">Quitar</button></div></div></div>`).join('');
+  return seccion('fFotos', `Tus fotos${f.fotos.length ? ` · ${f.fotos.length}` : ''}`,
+    `<div class="botones"><button id="btnAddFoto" class="principal">+ Añadir fotos</button>${f.fotos.length ? '<button id="fVaciar" class="peligro">Quitar todas</button>' : ''}</div>
+    <div class="fotoLista">${listaFotos || '<p class="nota">Aún no has añadido fotos.</p>'}</div>`)
+  + seccion('fPapel', 'Papel',
+    `<div class="chipsHoja">${papeles.map((x) => `<button data-fpapel="${x.a}x${x.al}" class="${x.a === f.hoja.ancho && x.al === f.hoja.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
+    <div class="fila">${campoNum('Ancho (mm)', 'data-fh="ancho"', f.hoja.ancho)}${campoNum('Alto (mm)', 'data-fh="alto"', f.hoja.alto)}</div>`)
+  + seccion('fDisp', 'Cómo se colocan',
+    `${seg('data-fdisp', [['collage', 'Llenar la hoja'], ['tam', 'Tamaño exacto']], f.disp)}
     ${col ? `<div class="chipsHoja">${LAYOUTS.map((x) => `<button data-flay="${x.c}x${x.f}" class="${x.c === f.collage.cols && x.f === f.collage.filas ? 'activa' : ''}">${x.n} ${x.n === '1' ? 'foto' : 'fotos'}</button>`).join('')}</div>
     <div class="fila">${campoNum('Columnas', 'data-fcol="c" min="1"', f.collage.cols, 1)}${campoNum('Filas', 'data-fcol="f" min="1"', f.collage.filas, 1)}</div>
-    <p class="nota">La rejilla llena toda la hoja. Entran <b>${rej.porHoja}</b> por hoja.</p>`
+    <p class="nota">Las fotos ocupan toda la hoja. Entran <b>${rej.porHoja}</b> por hoja.</p>`
     : `<div class="chipsHoja">${FOTOS_TAM.map((x, k) => `<button data-ftam="${k}" class="${(x.w === f.foto.w && x.h === f.foto.h) || (x.w === f.foto.h && x.h === f.foto.w) ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
     <div class="fila">${campoNum('Ancho (mm)', 'data-ff="w"', f.foto.w)}${campoNum('Alto (mm)', 'data-ff="h"', f.foto.h)}</div>
-    <div class="botones"><button data-forient="v" class="${vertical ? 'activa' : ''}">Vertical</button><button data-forient="h" class="${vertical ? '' : 'activa'}">Horizontal</button></div>
-    <p class="nota">Tamaño fijo para recortar. Entran <b>${rej.porHoja}</b> por hoja (${rej.cols} × ${rej.filas}).</p>
-    <label class="marca2"><input type="checkbox" data-k="guias" ${f.guias ? 'checked' : ''}><span>Líneas de corte entre fotos</span></label>`}
-    <h3>Separación y márgenes (mm)</h3>
-    <div class="fila">${campoNum('Separación entre fotos', 'data-gap', f.gap)}${campoNum('Margen de la hoja', 'data-margen', f.margen)}</div>
-    <p class="nota">A 0 no hay huecos blancos: las fotos llegan al borde de la hoja.</p>
-    <h3>Encuadre</h3>
-    <div class="botones"><button data-fmodo="cover" class="${f.modo === 'cover' ? 'activa' : ''}">Rellenar (recorta)</button><button data-fmodo="contain" class="${f.modo === 'contain' ? 'activa' : ''}">Entera</button></div>
-    <p class="nota">Con «Rellenar», arrastra cada foto en la hoja para encuadrarla, o pulsa «Editar».</p>
-    <details><summary>Marco blanco dentro de cada foto</summary>
+    ${seg('data-forient', [['v', 'Vertical'], ['h', 'Horizontal']], vertical ? 'v' : 'h')}
+    <p class="nota">Cada foto sale a esa medida para recortarla. Entran <b>${rej.porHoja}</b> por hoja (${rej.cols} × ${rej.filas}).</p>
+    <label class="marca2"><input type="checkbox" data-k="guias" ${f.guias ? 'checked' : ''}><span>Líneas de corte entre fotos</span></label>`}`)
+  + seccion('fEnc', 'Encuadre',
+    `${seg('data-fmodo', [['cover', 'Rellenar (recorta)'], ['contain', 'Foto entera']], f.modo)}
+    <p class="nota">${f.modo === 'cover' ? 'Arrastra cada foto en la hoja para elegir qué parte se ve, o pulsa «Editar».' : 'Se ve la foto completa; puede quedar franja blanca.'}</p>`)
+  + seccion('fMas', 'Márgenes y marco blanco',
+    `<div class="fila">${campoNum('Separación entre fotos', 'data-gap', f.gap)}${campoNum('Margen de la hoja', 'data-margen', f.margen)}</div>
+    <p class="nota">En milímetros. A 0 no quedan bordes blancos.</p>
+    <span class="c" style="display:block;margin:10px 0 4px">Marco blanco dentro de cada foto</span>
     <div class="fila">${campoNum('Arriba', 'data-fm="arriba"', f.marco.arriba)}${campoNum('Abajo', 'data-fm="abajo"', f.marco.abajo)}</div>
     <div class="fila">${campoNum('Izquierda', 'data-fm="izq"', f.marco.izq)}${campoNum('Derecha', 'data-fm="der"', f.marco.der)}</div>
-    <div class="botones"><button id="fMarcoIg" class="mini">Los 4 iguales</button><button id="fMarco0" class="mini">Sin marco</button></div></details>
-    <h3>Tus fotos</h3>
-    <div class="botones"><button id="btnAddFoto" class="principal">+ Añadir fotos</button>${f.fotos.length ? '<button id="fVaciar" class="peligro">Quitar todas</button>' : ''}</div>
-    <div class="fotoLista">${f.fotos.map((pp, i) => `<div class="fotoItem" data-fid="${pp.id}"><img src="${pp.src}"><div class="fotoCtl"><label class="c"><span>Copias</span><input type="number" min="1" data-fcopias="${i}" value="${pp.copias}"></label><div class="botones"><button data-fedit="${pp.id}" class="mini principal">Editar</button><button data-fgirar="${i}" class="mini">Girar</button><button data-fsubir="${i}" class="mini" ${i === 0 ? 'disabled' : ''}>↑</button><button data-fbajar="${i}" class="mini" ${i === f.fotos.length - 1 ? 'disabled' : ''}>↓</button><button data-fquitar="${i}" class="mini peligro">Quitar</button></div></div></div>`).join('') || '<p class="nota">Aún no has añadido fotos.</p>'}</div>`;
+    <div class="botones"><button id="fMarcoIg" class="mini">Los 4 iguales</button><button id="fMarco0" class="mini">Sin marco</button></div>`, false);
 }
 
 function derFotoImprimir() {
   const f = st.foto, n = itemsFoto(f).length, h = hojasFoto(f), pags = paginarFoto(f);
   return `<h3>Resumen</h3><p style="font-size:17px;margin:4px 0"><b>${n}</b> foto${n === 1 ? '' : 's'} en <b>${h}</b> hoja${h === 1 ? '' : 's'}</p>
     ${pags.length > 1 ? `<div class="botones" style="align-items:center"><button class="mini" id="pagAnt">◀</button><span>Hoja ${st.pag + 1} de ${pags.length}</span><button class="mini" id="pagSig">▶</button></div>` : ''}
-    <div class="pista"><b>☝</b><span>En la impresora elige papel de <b>${fmt(f.hoja.ancho)} × ${fmt(f.hoja.alto)} mm</b>${f.margen === 0 && f.gap === 0 ? ' y «Sin bordes» si puede' : ''}. El programa ya le dice ese tamaño.</span></div>
-    ${ajusteHTML(f)}
-    <button class="principal enorme" id="abrirImprimir">Imprimir…</button>`;
+    <div class="pista"><b>☝</b><span>Pon en la impresora papel de <strong>${fmt(f.hoja.ancho)} × ${fmt(f.hoja.alto)} mm</strong>${f.margen === 0 && f.gap === 0 ? '. Si tu impresora lo permite, elige «Sin bordes» en sus ajustes' : ''}.</span></div>
+    ${pistaImprimir}`;
 }
 async function girarFoto(i) {
   const pp = st.foto.fotos[i]; if (!pp) return;
@@ -1383,20 +1380,16 @@ function derPosterImagen() {
 function derPosterMontaje() {
   const ps = st.poster, g = posterGrid(ps), porFolios = ps.modo === 'folios';
   const papeles = [{ n: 'A4', a: 210, al: 297 }, { n: 'A4 horizontal', a: 297, al: 210 }, { n: 'A3', a: 297, al: 420 }, { n: 'Carta', a: 216, al: 279 }];
-  return `<h3>Folio</h3>
-    <div class="chipsHoja">${papeles.map((x) => `<button data-ppapel="${x.a}x${x.al}" class="${x.a === ps.hoja.ancho && x.al === ps.hoja.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
-    <h3>Tamaño del póster</h3>
-    <div class="botones"><button data-pmodo="folios" class="${porFolios ? 'activa' : ''}">Por folios</button><button data-pmodo="tamaño" class="${porFolios ? '' : 'activa'}">Por tamaño</button></div>
+  return seccion('pFolio', 'Folio', `<div class="chipsHoja">${papeles.map((x) => `<button data-ppapel="${x.a}x${x.al}" class="${x.a === ps.hoja.ancho && x.al === ps.hoja.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>`)
+  + seccion('pTam', 'Tamaño del póster', `${seg('data-pmodo', [['folios', 'Por nº de folios'], ['tamaño', 'Por medida final']], porFolios ? 'folios' : 'tamaño')}
     ${porFolios ? `<div class="chipsHoja">${POSTER_FOLIOS.map((x) => `<button data-play="${x.c}x${x.f}" class="${x.c === ps.cols && x.f === ps.filas ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
     <div class="fila">${campoNum('Columnas', 'data-pcol="c" min="1"', ps.cols, 1)}${campoNum('Filas', 'data-pcol="f" min="1"', ps.filas, 1)}</div>`
     : `<div class="fila una"><label class="c"><span>Ancho final del póster (cm)</span><input type="number" step="1" min="10" data-panchoobj value="${ps.anchoObj}"></label></div>`}
-    <p class="nota"><b>${g.cols * g.filas}</b> folios (${g.cols} × ${g.filas}) · tamaño final <b>${Math.round(g.TW / 10)} × ${Math.round(g.TH / 10)} cm</b>.</p>
-    <h3>Imagen</h3>
-    <div class="botones"><button data-pajuste="cover" class="${ps.ajuste === 'cover' ? 'activa' : ''}">Rellenar (recorta)</button><button data-pajuste="contain" class="${ps.ajuste === 'contain' ? 'activa' : ''}">Entera</button></div>
-    <h3>Para pegar</h3>
-    <label class="c"><span>Solape entre folios: ${fmt(ps.solape)} mm</span><input type="range" min="0" max="25" step="1" data-psolape value="${ps.solape}"></label>
-    <label class="marca2"><input type="checkbox" data-pmarcas ${ps.marcas ? 'checked' : ''}><span>Marcas de corte y pegado (línea y número de folio)</span></label>
-    <p class="nota">El solape es el trozo repetido que se monta encima del folio de al lado al pegar.</p>`;
+    <p class="nota"><b>${g.cols * g.filas}</b> folios (${g.cols} × ${g.filas}) · tamaño final <b>${Math.round(g.TW / 10)} × ${Math.round(g.TH / 10)} cm</b>.</p>`)
+  + seccion('pImg', 'Encuadre', seg('data-pajuste', [['cover', 'Rellenar (recorta)'], ['contain', 'Imagen entera']], ps.ajuste))
+  + seccion('pPegar', 'Para pegar', `<label class="c"><span>Solape entre folios: ${fmt(ps.solape)} mm</span><input type="range" min="0" max="25" step="1" data-psolape value="${ps.solape}"></label>
+    <label class="marca2"><input type="checkbox" data-pmarcas ${ps.marcas ? 'checked' : ''}><span>Marcas de corte y número de folio</span></label>
+    <p class="nota">El solape es el trozo repetido que queda debajo del folio de al lado al pegar.</p>`);
 }
 function derPosterImprimir() {
   const ps = st.poster;
@@ -1405,10 +1398,8 @@ function derPosterImprimir() {
   return `<h3>Resumen</h3><p style="font-size:17px;margin:4px 0"><b>${total}</b> folios · <b>${Math.round(g.TW / 10)} × ${Math.round(g.TH / 10)} cm</b></p>
     <div class="botones" style="align-items:center"><button class="mini" id="pagAnt">◀</button><span>Folio ${st.pag + 1} de ${total}</span><button class="mini" id="pagSig">▶</button></div>
     <p class="nota">Cada folio lleva su número <b>F·C</b> (fila · columna) para que sepas el orden al pegar.</p>
-    <div class="pista"><b>☝</b><span>En la impresora elige <b>${fmt(ps.hoja.ancho)} × ${fmt(ps.hoja.alto)} mm</b> y escala <b>100 %</b> (nada de «ajustar a la página»).</span></div>
-    ${ajusteHTML(ps)}
     <p class="nota">Recorta por la línea de puntos del lado que se solapa y pega ese folio encima del siguiente.</p>
-    <button class="principal enorme" id="abrirImprimir">Imprimir los ${total} folios…</button>`;
+    ${pistaImprimir}`;
 }
 async function girarPoster() {
   const ps = st.poster; if (!ps.img) return;
@@ -1463,6 +1454,7 @@ $('#ficheroPoster').addEventListener('change', async (ev) => {
 });
 
 /* ---------- Panel derecho ---------- */
+$('#der').addEventListener('toggle', (ev) => { const k = ev.target.dataset && ev.target.dataset.sec; if (k) secAbiertas[k] = ev.target.open; }, true);
 function pintarDer() {
   const d = $('#der'), p = st.pantalla, n = st.paso;
   if (p === 'inicio') { d.innerHTML = ''; return; }
@@ -1559,7 +1551,6 @@ $('#der').addEventListener('click', async (ev) => {
   else if (id === 'limpiarUsadas') { st.etq.usadas = []; pintar(); guardarSesion(); }
   else if (id === 'pagAnt') { if (st.pag > 0) st.pag--; pintar(); }
   else if (id === 'pagSig') { st.pag++; pintar(); }
-  else if (id === 'imprimir') imprimir();
   else if (id === 'deCero') {
     const etq = st.pantalla === 'etq';
     if (!(await confirmar(`¿Empezar ${etq ? 'unas etiquetas' : 'un impreso'} de cero? Lo que no hayas guardado se pierde.`, 'Empezar')) ) return;
@@ -1830,14 +1821,6 @@ function cargarImpresoras() {
   invoke('imprimir_disponible').then((v) => { st.imprimirDir = !!v; }).catch(() => {});
   invoke('listar_impresoras').then((txt) => { try { st.impresoras = JSON.parse(txt); } catch (e) { st.impresoras = []; } if (st.impresora === '' && st.impresoras[0]) st.impresora = st.impresoras[0]; if (st.pantalla === 'foto' || st.pantalla === 'poster') pintarDer(); }).catch(() => {});
 }
-function bloqueImprimirDirecto() {
-  if (!esTauri) return `<div class="botones" style="margin-top:8px"><button id="imprimirDir" class="mini">Guardar como PDF (tamaño exacto)</button></div><p class="nota">En el programa instalado, esto imprime directo sin volver a elegir el papel.</p>`;
-  const lista = st.impresoras || [];
-  return `<h3>Impresión directa</h3>
-    ${lista.length ? `<label class="c"><span>Impresora</span><select id="selImpresora">${lista.map((n) => `<option ${n === st.impresora ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
-    <button class="principal enorme" id="imprimirDir" style="margin-top:8px">Imprimir directo (sin diálogo)</button>
-    <p class="nota">Sale ya con el tamaño elegido, sin volver a configurarlo. En papeles no estándar (10×15…), deja ese tamaño como predeterminado de la impresora una vez y a partir de ahí es automático.</p>`;
-}
 function canvasFotoPagina(f, items, rej, imgs, k) {
   const cv = document.createElement('canvas'); cv.width = Math.round(f.hoja.ancho * k); cv.height = Math.round(f.hoja.alto * k);
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -1879,7 +1862,7 @@ async function generarPdfFoto(opt) {
   await Promise.all(srcs.map(async (sr) => { imgs[sr] = await cargarImg(sr); }));
   const { jsPDF } = window.jspdf, orient = f.hoja.ancho >= f.hoja.alto ? 'landscape' : 'portrait';
   const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [f.hoja.ancho, f.hoja.alto], compress: true });
-  pags.forEach((pg, pi) => { if (pi > 0) doc.addPage([f.hoja.ancho, f.hoja.alto], orient); doc.addImage(canvasFotoPagina(f, pg, rej, imgs, k).toDataURL(tipo, opt.q), fmt, 0, 0, f.hoja.ancho, f.hoja.alto); });
+  pags.forEach((pg, pi) => { if (pi > 0) doc.addPage([f.hoja.ancho, f.hoja.alto], orient); doc.addImage(canvasFotoPagina(f, pg, rej, imgs, k).toDataURL(tipo, opt.q), fmt, num(f.ajusteX, 0), num(f.ajusteY, 0), f.hoja.ancho, f.hoja.alto); });
   return { b64: doc.output('datauristring').split(',')[1], ancho: f.hoja.ancho, alto: f.hoja.alto, ajustes: sumatraPaper(f.hoja.ancho, f.hoja.alto) };
 }
 async function generarPdfPoster(opt) {
@@ -1889,7 +1872,7 @@ async function generarPdfPoster(opt) {
   const { jsPDF } = window.jspdf, orient = ps.hoja.ancho >= ps.hoja.alto ? 'landscape' : 'portrait';
   const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [ps.hoja.ancho, ps.hoja.alto], compress: true });
   let primero = true;
-  for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', q), 'JPEG', 0, 0, ps.hoja.ancho, ps.hoja.alto); }
+  for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', q), 'JPEG', num(ps.ajusteX, 0), num(ps.ajusteY, 0), ps.hoja.ancho, ps.hoja.alto); }
   return { b64: doc.output('datauristring').split(',')[1], ancho: ps.hoja.ancho, alto: ps.hoja.alto, ajustes: sumatraPaper(ps.hoja.ancho, ps.hoja.alto) };
 }
 const OPC_CALIDAD = { normal: { dpi: 200, fmt: 'JPEG', q: 0.92 }, alta: { dpi: 300, fmt: 'JPEG', q: 0.96 }, maxima: { dpi: 300, fmt: 'PNG', q: 1 } };
@@ -1906,53 +1889,55 @@ async function imprimirDirecto() {
   } catch (e) { aviso('No se pudo imprimir: ' + (e.message || e), true, 8000); } finally { av.remove(); }
 }
 const TXT_CALIDAD = { normal: 'Rápida, para el día a día.', alta: '300 ppp, más nítida. Recomendada para fotos.', maxima: 'Sin compresión, la mejor; tarda algo más.' };
-/* Abre las "Preferencias de impresión" del driver y, al cerrarlas, ofrece imprimir. */
-async function imprimirConAjustes() {
-  const av = aviso('Elige el tipo de papel y la calidad en la ventana de la impresora y pulsa Aceptar.', false, 600000);
-  let nombre;
-  try { nombre = await invoke('preferencias_impresora', { impresora: st.impresora || '' }); }
-  catch (e) { av.remove(); aviso('No se pudo abrir la ventana de la impresora: ' + (e.message || e), true, 8000); return; }
-  av.remove();
-  if (nombre && !st.impresora) st.impresora = nombre;
-  const d = dialogo(`<h2>¿Imprimir ahora?</h2>
-    <p>Se imprimirá en <b>${esc(nombre || st.impresora)}</b> con el tipo de papel y la calidad que acabas de elegir.</p>
-    <div class="pie"><button data-r="otra">Volver a los ajustes</button><button data-r="cancel">Cancelar</button><button class="principal" data-r="ok">Imprimir</button></div>`);
-  d.onclick = (ev) => {
-    const b = ev.target.closest('button'); if (!b || !b.dataset.r) return;
-    d.close();
-    if (b.dataset.r === 'ok') imprimirDirecto();
-    else if (b.dataset.r === 'otra') imprimirConAjustes();
-  };
-  d.oncancel = () => d.close();
+/* Ventana única de imprimir (para los cuatro módulos). */
+function resumenImprimir() {
+  const p = st.pantalla, o = actual();
+  if (p === 'etq') { const n = etiquetasAImprimir(o).length, h = paginar(o).length; return `${n} etiqueta${n === 1 ? '' : 's'} en ${h} hoja${h === 1 ? '' : 's'}`; }
+  if (p === 'foto') { const n = itemsFoto(o).length, h = hojasFoto(o); return `${n} foto${n === 1 ? '' : 's'} en ${h} hoja${h === 1 ? '' : 's'}`; }
+  if (p === 'poster') { const g = posterGrid(o); return `${g.cols * g.filas} folios · póster de ${Math.round(g.TW / 10)} × ${Math.round(g.TH / 10)} cm`; }
+  const n = o.campos.filter((c) => c.texto.trim()).length; return `${n} texto${n === 1 ? '' : 's'} sobre el impreso`;
 }
-/* Ventana propia de impresión: una sola, con impresora, calidad y copias. */
 function ventanaImprimir() {
-  const o = actual(), poster = st.pantalla === 'poster', lista = st.impresoras || [];
-  const d = dialogo(`<h2>Imprimir ${poster ? 'el póster' : 'las fotos'}</h2>
-    ${esTauri && lista.length ? `<label class="c"><span>Impresora</span><select id="vImpresora">${lista.map((n) => `<option ${n === st.impresora ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
-    <div style="margin:12px 0"><span class="c" style="display:block;margin-bottom:6px">Calidad</span>
-      <div class="botones">${['normal', 'alta', 'maxima'].map((q) => `<button data-cal="${q}" class="${st.calidad === q ? 'activa' : ''}">${q === 'normal' ? 'Normal' : q === 'alta' ? 'Alta' : 'Máxima'}</button>`).join('')}</div>
+  finEdicion();
+  const p = st.pantalla, o = actual(), pdf = p === 'foto' || p === 'poster', lista = st.impresoras || [];
+  if (p === 'foto' && !itemsFoto(o).length) { aviso('Añade alguna foto antes de imprimir.', true); return; }
+  if (p === 'poster' && !o.img) { aviso('Añade una imagen antes de imprimir.', true); return; }
+  if (pdf) cargarImpresoras();
+  const d = dialogo(`<h2>Imprimir</h2>
+    <p class="impResumen">${resumenImprimir()} · papel <b>${fmt(o.hoja.ancho)} × ${fmt(o.hoja.alto)} mm</b></p>
+    ${pdf && esTauri ? `<div class="impBloque"><span class="c">Impresora</span>
+      <div class="impFila">${lista.length ? `<select id="vImpresora">${lista.map((n) => `<option ${n === st.impresora ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : '<span class="nota">La predeterminada de Windows</span>'}
+      <button id="vPrefs" type="button">Papel y calidad…</button></div>
+      <p class="nota">«Papel y calidad…» abre los ajustes de tu impresora. Para fotos elige <b>papel fotográfico</b> y calidad <b>alta</b>: es lo que más mejora el color.</p></div>` : ''}
+    ${pdf ? `<div class="impBloque"><span class="c">Resolución</span>${seg('data-cal', [['normal', 'Normal'], ['alta', 'Alta'], ['maxima', 'Máxima']], st.calidad)}
       <p class="nota" id="vTxtCal">${TXT_CALIDAD[st.calidad]}</p></div>
-    <label class="c"><span>Copias</span><input type="number" min="1" max="99" id="vCopias" value="${st.copiasImp}" style="width:90px"></label>
-    <p class="nota">Papel ${fmt(o.hoja.ancho)} × ${fmt(o.hoja.alto)} mm.</p>
-    <p class="nota"><b>Imprimir con ajustes</b> abre las preferencias de tu impresora: ahí eliges el <b>tipo de papel</b> (papel fotográfico) y la <b>calidad</b>. Es lo que más mejora el color y la nitidez.</p>
-    <div class="pie">${esTauri
-      ? '<button data-r="cancel">Cancelar</button><button data-r="directo">Imprimir directo</button><button class="principal" data-r="prefs">Imprimir con ajustes…</button>'
-      : '<button data-r="cancel">Cancelar</button><button class="principal" data-r="directo">Guardar como PDF</button>'}</div>`);
-  d.onclick = (ev) => {
+      <div class="impBloque"><label class="c"><span>Copias</span><input type="number" min="1" max="99" id="vCopias" value="${st.copiasImp}" style="width:90px"></label></div>`
+    : `<div class="pista"><b>☝</b><span>Se abrirá la ventana de impresión. Deja <strong>Márgenes: Ninguno</strong> y <strong>Escala: 100 %</strong>${p === 'imp' ? ' y pon el impreso original en la bandeja' : ''}.</span></div>`}
+    <details><summary>¿Sale desplazado al imprimir?</summary>
+      <div class="fila">${campoNum('Mover a la derecha (mm)', 'id="vAjX"', o.ajusteX)}${campoNum('Mover hacia abajo (mm)', 'id="vAjY"', o.ajusteY)}</div>
+      <p class="nota">Con números negativos se mueve al lado contrario.</p></details>
+    <div class="pie"><button data-r="cancel">Cancelar</button><button class="principal" data-r="print">${pdf && !esTauri ? 'Guardar PDF' : 'Imprimir'}</button></div>`);
+  const recoger = () => {
+    const c = $('#vCopias', d); if (c) st.copiasImp = Math.max(1, Math.min(99, Math.round(num(c.value, 1))));
+    const imp = $('#vImpresora', d); if (imp) st.impresora = imp.value;
+    o.ajusteX = num($('#vAjX', d).value, 0); o.ajusteY = num($('#vAjY', d).value, 0); guardarSesion();
+  };
+  d.onclick = async (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.cal) { st.calidad = b.dataset.cal; d.querySelectorAll('[data-cal]').forEach((x) => x.classList.toggle('activa', x.dataset.cal === st.calidad)); const t = $('#vTxtCal', d); if (t) t.textContent = TXT_CALIDAD[st.calidad]; return; }
+    if (b.id === 'vPrefs') {
+      recoger(); d.close();
+      try { const nombre = await invoke('preferencias_impresora', { impresora: st.impresora || '' }); if (nombre && !st.impresora) st.impresora = nombre; }
+      catch (e) { aviso('No se pudo abrir la ventana de la impresora: ' + (e.message || e), true, 8000); }
+      ventanaImprimir(); return;
+    }
     const r = b.dataset.r; if (!r) return;
-    st.copiasImp = Math.max(1, Math.min(99, Math.round(num($('#vCopias', d).value, 1))));
-    const imp = $('#vImpresora', d); if (imp) st.impresora = imp.value;
+    if (r === 'print') recoger();
     d.close();
-    if (r === 'prefs') imprimirConAjustes();
-    else if (r === 'directo') imprimirDirecto();
+    if (r === 'print') { if (pdf) imprimirDirecto(); else imprimir(); }
   };
   d.oncancel = () => d.close();
 }
-$('#der').addEventListener('click', (ev) => { if (ev.target.id === 'abrirImprimir') ventanaImprimir(); });
-
 async function imprimir() {
   finEdicion(); st.sel = null;
   const cont = $('#impresion'); cont.innerHTML = '';
@@ -2040,7 +2025,7 @@ function irPaso(n) {
 }
 $('#pasos').addEventListener('click', (ev) => { const b = ev.target.closest('[data-paso]'); if (b) irPaso(+b.dataset.paso); });
 $('#btnAtras').onclick = () => irPaso(st.paso - 1);
-$('#btnSiguiente').onclick = () => { if (st.paso === PASOS[st.pantalla].length - 1) imprimir(); else irPaso(st.paso + 1); };
+$('#btnSiguiente').onclick = () => { if (st.paso === PASOS[st.pantalla].length - 1) ventanaImprimir(); else irPaso(st.paso + 1); };
 $('#btnInicio').onclick = () => { finEdicion(); st.pantalla = 'inicio'; st.paso = 0; st.sel = null; pintar(); };
 $('#btnGuardar').onclick = guardar;
 $('#zMas').onclick = () => { st.zf = Math.min(6, st.zf * 1.25); pintarCentro(); };

@@ -281,3 +281,37 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16
 .posterHojaBorde { position: absolute; outline: 0.3mm solid rgba(20,24,30,.55); pointer-events: none; }
 .posterSolape { position: absolute; background: rgba(61,169,255,.22); pointer-events: none; }
 .fila.una { grid-template-columns: 1fr; }
+
+/* ---------- Orden del panel (0.9.5) ---------- */
+.panel details.sec { margin: 0; border-bottom: 1px solid var(--borde); padding: 2px 0; }
+.panel details.sec:first-child { margin-top: -6px; }
+.panel details.sec > summary {
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+  font-size: 11.5px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;
+  color: var(--suave); padding: 12px 0; margin: 0; user-select: none;
+}
+.panel details.sec > summary::-webkit-details-marker { display: none; }
+.panel details.sec > summary::after { content: '›'; font-size: 18px; line-height: 1; transform: rotate(90deg); transition: transform .15s; color: var(--suave); }
+.panel details.sec:not([open]) > summary::after { transform: rotate(0deg); }
+.panel details.sec > summary:hover { color: var(--texto); }
+.panel details.sec[open] > summary { color: var(--texto); }
+.secCuerpo { padding: 0 0 14px; }
+.secCuerpo > .chipsHoja:last-child, .secCuerpo > .botones:last-child { margin-bottom: 0; }
+
+/* Elegir una opción entre varias */
+.seg { display: flex; background: var(--panel2); border: 1px solid var(--borde); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+.seg button { flex: 1; border: none; background: transparent; border-radius: 7px; padding: 7px 6px; font-size: 13px; color: var(--suave); white-space: nowrap; }
+.seg button:hover { color: var(--texto); background: rgba(255,255,255,.04); }
+.seg button.activa { background: var(--acento); color: #1b1206; font-weight: 600; border: none; }
+
+.irImprimir { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--borde); }
+
+/* Ventana de imprimir */
+.impResumen { margin: -4px 0 14px; color: var(--suave); }
+.impResumen b { color: var(--texto); }
+.impBloque { margin: 0 0 14px; }
+.impBloque > .c { display: block; margin-bottom: 6px; }
+.impFila { display: flex; gap: 8px; align-items: center; }
+.impFila select { flex: 1; min-width: 0; }
+.impFila button { white-space: nowrap; }
+dialog .seg { margin-bottom: 6px; }
