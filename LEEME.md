@@ -3,7 +3,7 @@
 Programa para imprimir **etiquetas** y para **rellenar impresos o folletos ya impresos**: se escanea la hoja,
 se escribe encima en pantalla y al imprimir solo sale lo escrito, colocado en su sitio sobre el original.
 
-Versión 0.9.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
+Versión 0.9.1 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
 
 ## Cómo se maneja
 
@@ -43,7 +43,13 @@ Los datos que cambian en cada etiqueta son fichas de color que se arrastran al d
 - Marco blanco independiente en Arriba, Abajo, Izquierda y Derecha, con «Los 4 iguales» y «Sin marco». Líneas de corte.
 - Añadir varias fotos a la vez, copias por foto, y girar, reordenar o quitar cada una.
 - Se imprime en papel del tamaño elegido.
-- **Impresión directa sin diálogo**: en el paso Imprimir elige la impresora y pulsa «Imprimir directo (sin diálogo)». Sale ya con el tamaño de papel elegido.
+- **Un solo botón «Imprimir…»** en el paso Imprimir. Abre una ventana propia con:
+  - Impresora.
+  - Calidad: **Normal** (200 ppp), **Alta** (300 ppp, por defecto, recomendada para fotos) y **Máxima** (300 ppp sin compresión, PNG).
+  - Número de copias.
+  - En el programa instalado, un botón «Diálogo de Windows» para usar el diálogo de siempre.
+- A más calidad, más nitidez. «Máxima» no comprime la imagen.
+- El color y la nitidez en papel dependen también del tipo de papel y del modo que se elija en las preferencias de la impresora: papel fotográfico y modo Alta o Foto. Aun así, el color nunca es idéntico al de la pantalla; la ventana lo avisa.
 - Usa SumatraPDF, que va incluido en el instalador.
 - En A4, A5, A6, A3 y Carta el tamaño se fuerza solo.
 - En 10×15 y otros tamaños no estándar, hay que dejar ese tamaño como predeterminado de la impresora una sola vez (sobre todo en impresoras de fotos). Es una limitación de Windows.
@@ -66,7 +72,7 @@ Los datos que cambian en cada etiqueta son fichas de color que se arrastran al d
 - Imagen: «Rellenar (recorta)» o «Entera». «Solape» en mm para pegar los folios.
 - «Marcas de corte y pegado»: línea de puntos y un número de folio F·C (fila·columna).
 - Al imprimir salen todos los folios, cada uno con su número para saber el orden. Se recorta por la línea y se pegan solapando.
-- Impresión directa sin diálogo, igual que en Fotografías: los folios A4 salen con el tamaño forzado por SumatraPDF.
+- Mismo botón «Imprimir…» y misma ventana que en Fotografías (impresora, calidad y copias). Los folios A4 salen con el tamaño forzado por SumatraPDF.
 
 Los trabajos se guardan en `Documentos\Escaneator`.
 

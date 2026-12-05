@@ -1,7 +1,7 @@
 # Escaneator — resumen para continuar
 
 Documento de traspaso: todo lo necesario para seguir el proyecto en otra conversación u otra herramienta.
-Fecha: 5 de diciembre de 2026 · Versión actual: **0.9.0**
+Fecha: 5 de diciembre de 2026 · Versión actual: **0.9.1**
 
 ## Qué es
 
@@ -80,7 +80,7 @@ Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pós
 - *Marco blanco*: la hoja tiene `marco` {arriba, abajo, izq, der} en vez de un borde único; cada lado es independiente, con botones «Los 4 iguales» y «Sin marco». Líneas de corte.
 - *Editor por foto*: el botón «Editar» abre un editor dedicado con botón «Volver»: vista grande para encuadrar arrastrando, zoom, Centrar, Girar 90°, Espejo; color y luz (brillo, contraste, color, nitidez, Auto‑arreglo, Blanco y negro, Restablecer); mejora con IA (local Real-ESRGAN y Gemini); y «Aplicar color y marco a todas».
 - *Imprimir*: imprime en papel del tamaño elegido.
-  - Impresión directa «sin diálogo»: elige impresora y «Imprimir directo (sin diálogo)». Genera un PDF con jsPDF a tamaño exacto (`generarPdfFoto`, con `canvasFotoPagina`) y lo envía a la impresora con SumatraPDF.
+  - Ventana única «Imprimir…» (función `ventanaImprimir`): elige impresora, calidad y copias. Los niveles de calidad están en `OPC_CALIDAD` (dpi y formato JPEG/PNG). Genera el PDF a tamaño exacto (`generarPdfFoto`, con `canvasFotoPagina`) y lo envía a la impresora con SumatraPDF.
 - Mejora local (sin conexión) desde el editor: brillo, contraste, color (saturación), nitidez, «Auto‑arreglo» (niveles automáticos), Blanco y negro y «Restablecer». Se guarda a máxima resolución y sin destruir el original (salvo con IA, que lo reemplaza).
 - Mejora con IA (solo en el programa instalado):
   - «Agrandar y limpiar»: IA local Real-ESRGAN, sin conexión, sin clave y sin coste; agranda x4 y limpia. Necesita GPU compatible con Vulkan. Si el motor no está incluido, el botón sale desactivado.
@@ -94,7 +94,7 @@ Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pós
 - *Imagen*: foto o PDF.
 - *Montaje*: por folios (2×2, 3×3, 2×1, 3×4… o columnas×filas) o por tamaño final (ancho en cm); el programa calcula cuántos folios y el tamaño final. Imagen «Rellenar (recorta)» o «Entera». «Solape» en mm. «Marcas de corte y pegado»: línea de puntos y número de folio F·C (fila·columna).
 - *Imprimir*: salen todos los folios, cada uno con su número; se recorta por la línea y se pegan solapando.
-  Impresión directa sin diálogo igual que en fotos, con `generarPdfPoster` y `canvasPosterTile`.
+  Misma ventana única «Imprimir…» que en fotos (`ventanaImprimir`), con los mismos niveles de `OPC_CALIDAD`; genera el PDF con `generarPdfPoster` y `canvasPosterTile`.
 - Modelo interno: `st.poster` con hoja, img, modo (`folios` | `tamaño`), cols/filas, anchoObj, ajuste (`cover` | `contain`), solape y marcas. Funciones: `posterGrid`, `imgEnPoster`, `pintarTileEn`.
 
 **Detalles internos útiles**
@@ -119,6 +119,7 @@ Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pós
   - SumatraPDF va empaquetado en `resources/sumatra`, descargado por GitHub Actions al compilar.
   - En la vista de prueba del navegador, el botón guarda el PDF (tamaño exacto) en vez de imprimir.
 - Limitación de Windows: un programa no puede forzar al 100 % un papel no estándar. Los tamaños estándar (A4, A5, A6, A3, Carta) se fuerzan solos; para 10×15 hay que dejarlo como predeterminado de la impresora una sola vez.
+- Calidad de impresión (0.9.1): la calidad controla los ppp del PDF. «Máxima» usa PNG sin pérdida para que el color cambie menos. El color exacto depende del perfil de color y de la impresora; no se puede igualar del todo a la pantalla.
 
 ## Estado: qué está probado y qué no
 
@@ -163,5 +164,5 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 ## Texto para pegar al empezar en otro sitio
 
 > Sigo con mi programa Escaneator (Tauri 2, Rust + web) en `C:\Proyectos\escaneator`. Lee `CONTINUAR.md` y
-> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.9) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
+> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.9.1) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
 > instalador de Windows se compila con GitHub Actions; falta probar con escáner, impresora e impresión directa reales. Respóndeme en español.
