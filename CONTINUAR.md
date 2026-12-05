@@ -1,7 +1,7 @@
 # Escaneator — resumen para continuar
 
 Documento de traspaso: todo lo necesario para seguir el proyecto en otra conversación u otra herramienta.
-Fecha: 5 de diciembre de 2026 · Versión actual: **0.8.0**
+Fecha: 5 de diciembre de 2026 · Versión actual: **0.9.0**
 
 ## Qué es
 
@@ -51,7 +51,7 @@ escaneator/
 └─ CONTINUAR.md              Este documento
 ```
 
-## Cómo funciona la interfaz (0.8)
+## Cómo funciona la interfaz (0.9)
 
 Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pósters) y trabajos guardados. Después, pasos guiados con «Atrás / Siguiente».
 
@@ -80,6 +80,7 @@ Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pós
 - *Marco blanco*: la hoja tiene `marco` {arriba, abajo, izq, der} en vez de un borde único; cada lado es independiente, con botones «Los 4 iguales» y «Sin marco». Líneas de corte.
 - *Editor por foto*: el botón «Editar» abre un editor dedicado con botón «Volver»: vista grande para encuadrar arrastrando, zoom, Centrar, Girar 90°, Espejo; color y luz (brillo, contraste, color, nitidez, Auto‑arreglo, Blanco y negro, Restablecer); mejora con IA (local Real-ESRGAN y Gemini); y «Aplicar color y marco a todas».
 - *Imprimir*: imprime en papel del tamaño elegido.
+  - Impresión directa «sin diálogo»: elige impresora y «Imprimir directo (sin diálogo)». Genera un PDF con jsPDF a tamaño exacto (`generarPdfFoto`, con `canvasFotoPagina`) y lo envía a la impresora con SumatraPDF.
 - Mejora local (sin conexión) desde el editor: brillo, contraste, color (saturación), nitidez, «Auto‑arreglo» (niveles automáticos), Blanco y negro y «Restablecer». Se guarda a máxima resolución y sin destruir el original (salvo con IA, que lo reemplaza).
 - Mejora con IA (solo en el programa instalado):
   - «Agrandar y limpiar»: IA local Real-ESRGAN, sin conexión, sin clave y sin coste; agranda x4 y limpia. Necesita GPU compatible con Vulkan. Si el motor no está incluido, el botón sale desactivado.
@@ -93,6 +94,7 @@ Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pós
 - *Imagen*: foto o PDF.
 - *Montaje*: por folios (2×2, 3×3, 2×1, 3×4… o columnas×filas) o por tamaño final (ancho en cm); el programa calcula cuántos folios y el tamaño final. Imagen «Rellenar (recorta)» o «Entera». «Solape» en mm. «Marcas de corte y pegado»: línea de puntos y número de folio F·C (fila·columna).
 - *Imprimir*: salen todos los folios, cada uno con su número; se recorta por la línea y se pegan solapando.
+  Impresión directa sin diálogo igual que en fotos, con `generarPdfPoster` y `canvasPosterTile`.
 - Modelo interno: `st.poster` con hoja, img, modo (`folios` | `tamaño`), cols/filas, anchoObj, ajuste (`cover` | `contain`), solape y marcas. Funciones: `posterGrid`, `imgEnPoster`, `pintarTileEn`.
 
 **Detalles internos útiles**
@@ -110,6 +112,13 @@ Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pós
   - `ia_local_disponible`: indica si el motor local está disponible.
   - `mejorar_ia_local`: Real-ESRGAN empaquetado en `resources/realesrgan`, descargado por GitHub Actions al compilar.
   - `mejorar_ia_gemini`: HTTP a `generativelanguage.googleapis.com` con reqwest + native-tls. La clave de Gemini se guarda en `localStorage` con la clave `esc:ia`.
+- Comandos nativos de impresión directa (0.9, en Rust, `lib.rs`):
+  - `imprimir_disponible`: comprueba si la impresión directa está disponible.
+  - `listar_impresoras`: lista las impresoras del equipo.
+  - `imprimir_pdf`: envía el PDF a la impresora con SumatraPDF.
+  - SumatraPDF va empaquetado en `resources/sumatra`, descargado por GitHub Actions al compilar.
+  - En la vista de prueba del navegador, el botón guarda el PDF (tamaño exacto) en vez de imprimir.
+- Limitación de Windows: un programa no puede forzar al 100 % un papel no estándar. Los tamaños estándar (A4, A5, A6, A3, Carta) se fuerzan solos; para 10×15 hay que dejarlo como predeterminado de la impresora una sola vez.
 
 ## Estado: qué está probado y qué no
 
@@ -123,6 +132,7 @@ Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pós
 | Guardado en Documentos | **Sin probar** (depende de Rust) |
 | Arrastrar fichas dentro de Tauri | Sin probar en WebView2 (por eso `dragDropEnabled: false`) |
 | Impresora de rollo | Sin probar con impresora real |
+| Impresión directa sin diálogo | Sin probar en Windows real |
 
 Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan el escáner ni los PDF).
 
@@ -131,6 +141,7 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 1. Instalar y probar con escáner e impresora reales; afinar `escaner.ps1` si el escáner no responde.
 2. Probar etiquetas en un folio normal con «Dibujar el borde» y ajustar medidas de las plantillas.
 3. Probar la mejora con IA en Windows real: con GPU compatible con Vulkan (Real-ESRGAN) y con una clave de Gemini.
+4. Probar la impresión directa sin diálogo en Windows real (con 10×15 puesto como predeterminado en la impresora).
 
 ## Ideas apuntadas, sin hacer
 
@@ -152,5 +163,5 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 ## Texto para pegar al empezar en otro sitio
 
 > Sigo con mi programa Escaneator (Tauri 2, Rust + web) en `C:\Proyectos\escaneator`. Lee `CONTINUAR.md` y
-> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.8) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
-> instalador de Windows se compila con GitHub Actions; falta probar con escáner e impresora reales. Respóndeme en español.
+> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.9) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
+> instalador de Windows se compila con GitHub Actions; falta probar con escáner, impresora e impresión directa reales. Respóndeme en español.

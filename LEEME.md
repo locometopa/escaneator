@@ -3,7 +3,7 @@
 Programa para imprimir **etiquetas** y para **rellenar impresos o folletos ya impresos**: se escanea la hoja,
 se escribe encima en pantalla y al imprimir solo sale lo escrito, colocado en su sitio sobre el original.
 
-Versión 0.8.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
+Versión 0.9.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
 
 ## Cómo se maneja
 
@@ -43,6 +43,10 @@ Los datos que cambian en cada etiqueta son fichas de color que se arrastran al d
 - Marco blanco independiente en Arriba, Abajo, Izquierda y Derecha, con «Los 4 iguales» y «Sin marco». Líneas de corte.
 - Añadir varias fotos a la vez, copias por foto, y girar, reordenar o quitar cada una.
 - Se imprime en papel del tamaño elegido.
+- **Impresión directa sin diálogo**: en el paso Imprimir elige la impresora y pulsa «Imprimir directo (sin diálogo)». Sale ya con el tamaño de papel elegido.
+- Usa SumatraPDF, que va incluido en el instalador.
+- En A4, A5, A6, A3 y Carta el tamaño se fuerza solo.
+- En 10×15 y otros tamaños no estándar, hay que dejar ese tamaño como predeterminado de la impresora una sola vez (sobre todo en impresoras de fotos). Es una limitación de Windows.
 - Botón «Editar» en una foto: abre un editor propio con botón «Volver».
   - Vista grande para encuadrar arrastrando, con zoom, Centrar, Girar 90°, Espejo.
   - Color y luz: brillo, contraste, color, nitidez, «Auto‑arreglo», Blanco y negro y Restablecer. Los ajustes manuales son locales (sin conexión).
@@ -62,6 +66,7 @@ Los datos que cambian en cada etiqueta son fichas de color que se arrastran al d
 - Imagen: «Rellenar (recorta)» o «Entera». «Solape» en mm para pegar los folios.
 - «Marcas de corte y pegado»: línea de puntos y un número de folio F·C (fila·columna).
 - Al imprimir salen todos los folios, cada uno con su número para saber el orden. Se recorta por la línea y se pegan solapando.
+- Impresión directa sin diálogo, igual que en Fotografías: los folios A4 salen con el tamaño forzado por SumatraPDF.
 
 Los trabajos se guardan en `Documentos\Escaneator`.
 
