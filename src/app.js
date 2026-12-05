@@ -1893,16 +1893,18 @@ async function generarPdfPoster(opt) {
   return { b64: doc.output('datauristring').split(',')[1], ancho: ps.hoja.ancho, alto: ps.hoja.alto, ajustes: sumatraPaper(ps.hoja.ancho, ps.hoja.alto) };
 }
 const OPC_CALIDAD = { normal: { dpi: 200, fmt: 'JPEG', q: 0.92 }, alta: { dpi: 300, fmt: 'JPEG', q: 0.96 }, maxima: { dpi: 300, fmt: 'PNG', q: 1 } };
-async function imprimirDirecto() {
-  const av = aviso('Preparando la impresión…', false, 120000);
+async function imprimirDirecto(conDialogo) {
+  const av = aviso(conDialogo ? 'Abriendo los ajustes de la impresora…' : 'Preparando la impresión…', false, 120000);
   try {
     const opt = OPC_CALIDAD[st.calidad] || OPC_CALIDAD.alta;
     const gen = st.pantalla === 'poster' ? await generarPdfPoster(opt) : await generarPdfFoto(opt);
     if (!gen) return;
     if (!esTauri) { const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + gen.b64; a.download = (actual().nombre || 'escaneator') + '.pdf'; a.click(); aviso('PDF guardado con el tamaño exacto.'); return; }
     let ajustes = gen.ajustes; const cop = Math.max(1, st.copiasImp | 0); if (cop > 1) ajustes += ',' + cop + 'x';
-    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes });
-    aviso(r === 'abierto' ? 'Abierto en el visor de PDF para imprimir.' : 'Enviado a la impresora con el tamaño ya puesto.');
+    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes, dialogo: !!conDialogo });
+    aviso(r === 'abierto' ? 'Abierto en el visor de PDF. Pulsa Imprimir ahí y elige el papel.'
+      : r === 'dialogo' ? 'Se abrió la ventana de la impresora. Pulsa “Preferencias” para el tipo de papel y la calidad, y dale a Imprimir.'
+      : 'Enviado a la impresora con el tamaño ya puesto.', false, 9000);
   } catch (e) { aviso('No se pudo imprimir: ' + (e.message || e), true, 8000); } finally { av.remove(); }
 }
 const TXT_CALIDAD = { normal: 'Rápida, para el día a día.', alta: '300 ppp, más nítida. Recomendada para fotos.', maxima: 'Sin compresión, la mejor; tarda algo más.' };
@@ -1915,9 +1917,11 @@ function ventanaImprimir() {
       <div class="botones">${['normal', 'alta', 'maxima'].map((q) => `<button data-cal="${q}" class="${st.calidad === q ? 'activa' : ''}">${q === 'normal' ? 'Normal' : q === 'alta' ? 'Alta' : 'Máxima'}</button>`).join('')}</div>
       <p class="nota" id="vTxtCal">${TXT_CALIDAD[st.calidad]}</p></div>
     <label class="c"><span>Copias</span><input type="number" min="1" max="99" id="vCopias" value="${st.copiasImp}" style="width:90px"></label>
-    <p class="nota">Papel ${fmt(o.hoja.ancho)} × ${fmt(o.hoja.alto)} mm. ${esTauri ? 'Sale directo, sin volver a elegir el papel.' : 'En esta vista de prueba se guarda como PDF.'}</p>
-    <p class="nota">Para que el color y la nitidez salgan bien, en las <b>preferencias de la impresora</b> elige el tipo de papel correcto (papel fotográfico) y el modo Alta/Foto. El color en papel nunca es idéntico al de la pantalla.</p>
-    <div class="pie">${esTauri ? '<button data-r="win">Diálogo de Windows</button>' : ''}<button data-r="cancel">Cancelar</button><button class="principal" data-r="print">Imprimir</button></div>`);
+    <p class="nota">Papel ${fmt(o.hoja.ancho)} × ${fmt(o.hoja.alto)} mm.</p>
+    <p class="nota"><b>Imprimir con ajustes</b> abre la ventana de la impresora: ahí, en <b>Preferencias</b>, eliges el <b>tipo de papel</b> (papel fotográfico) y la <b>calidad superior</b>. Es lo que más mejora el color y la nitidez.</p>
+    <div class="pie">${esTauri
+      ? '<button data-r="cancel">Cancelar</button><button data-r="directo">Imprimir directo</button><button class="principal" data-r="prefs">Imprimir con ajustes…</button>'
+      : '<button data-r="cancel">Cancelar</button><button class="principal" data-r="directo">Guardar como PDF</button>'}</div>`);
   d.onclick = (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.cal) { st.calidad = b.dataset.cal; d.querySelectorAll('[data-cal]').forEach((x) => x.classList.toggle('activa', x.dataset.cal === st.calidad)); const t = $('#vTxtCal', d); if (t) t.textContent = TXT_CALIDAD[st.calidad]; return; }
@@ -1925,8 +1929,8 @@ function ventanaImprimir() {
     st.copiasImp = Math.max(1, Math.min(99, Math.round(num($('#vCopias', d).value, 1))));
     const imp = $('#vImpresora', d); if (imp) st.impresora = imp.value;
     d.close();
-    if (r === 'print') imprimirDirecto();
-    else if (r === 'win') imprimir();
+    if (r === 'prefs') imprimirDirecto(true);
+    else if (r === 'directo') imprimirDirecto(false);
   };
   d.oncancel = () => d.close();
 }

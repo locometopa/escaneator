@@ -279,7 +279,7 @@ async fn listar_impresoras() -> Result<String, String> {
 
 /// Imprime un PDF (en base64) sin diálogo con el tamaño ya puesto; si no hay motor, lo abre en el visor.
 #[tauri::command]
-async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, ajustes: String) -> Result<String, String> {
+async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, ajustes: String, dialogo: bool) -> Result<String, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(datos.trim()).map_err(|e| format!("PDF no válido: {e}"))?;
     let sumatra = carpeta_sumatra(&app);
     tauri::async_runtime::spawn_blocking(move || {
@@ -287,12 +287,22 @@ async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, a
         fs::write(&archivo, &bytes).map_err(|e| e.to_string())?;
         if let Some(exe) = sumatra {
             let mut orden = Command::new(&exe);
+            #[cfg(windows)]
+            { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
+            if dialogo {
+                // Abre el diálogo de impresión de Windows: desde ahí, el botón
+                // "Preferencias" muestra el tipo de papel y la calidad de la impresora.
+                orden.arg("-print-dialog").arg("-exit-when-done");
+                if !impresora.trim().is_empty() { orden.arg("-print-to").arg(impresora.trim()); }
+                orden.arg(&archivo);
+                orden.spawn().map_err(|e| format!("no se pudo abrir la ventana de impresión: {e}"))?;
+                // No esperamos a que el usuario cierre el diálogo; dejamos el PDF en temp.
+                return Ok("dialogo".to_string());
+            }
             orden.arg("-silent").arg("-exit-when-done");
             if impresora.trim().is_empty() { orden.arg("-print-to-default"); } else { orden.arg("-print-to").arg(impresora.trim()); }
             if !ajustes.trim().is_empty() { orden.arg("-print-settings").arg(ajustes.trim()); }
             orden.arg(&archivo);
-            #[cfg(windows)]
-            { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
             let salida = orden.output().map_err(|e| format!("no se pudo imprimir: {e}"))?;
             let _ = fs::remove_file(&archivo);
             if !salida.status.success() {

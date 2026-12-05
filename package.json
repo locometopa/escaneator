@@ -1,6 +1,6 @@
 {
   "name": "escaneator",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "description": "Escaneator: etiquetas e impresos rellenados sobre una hoja escaneada",
   "scripts": {
