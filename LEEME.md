@@ -3,11 +3,11 @@
 Programa para imprimir **etiquetas** y para **rellenar impresos o folletos ya impresos**: se escanea la hoja,
 se escribe encima en pantalla y al imprimir solo sale lo escrito, colocado en su sitio sobre el original.
 
-Versión 0.7.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
+Versión 0.8.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
 
 ## Cómo se maneja
 
-Pantalla de inicio con tres opciones (etiquetas, impresos y fotografías) y, a partir de ahí, pasos guiados (Hoja → Diseño → Datos → Imprimir).
+Pantalla de inicio con cuatro opciones (etiquetas, impresos, fotografías y pósters) y, a partir de ahí, pasos guiados (Hoja → Diseño → Datos → Imprimir).
 Se escribe haciendo clic directamente sobre la etiqueta o la hoja, y se coloca arrastrando.
 Los datos que cambian en cada etiqueta son fichas de color que se arrastran al diseño.
 
@@ -33,9 +33,12 @@ Los datos que cambian en cada etiqueta son fichas de color que se arrastran al d
 - Ajuste de la impresora en milímetros por si todo sale desplazado.
 
 **Fotografías**
-- Menús ordenados por secciones: **Hoja**, **Tamaño de cada foto**, **Encuadre**, **Marco blanco (mm)** y **Tus fotos**.
+- Menús ordenados por secciones: **Hoja**, **Disposición**, **Separación y márgenes**, **Encuadre**, **Marco blanco (por foto)** y **Tus fotos**.
 - Tamaño de papel (10×15, 13×18, 15×20, 9×13, cuadrada, carné, A4, Carta) y orientación **Vertical** u **Horizontal**.
-- **Una por hoja**, o varias fotos por página en una rejilla automática centrada.
+- **Disposición** con dos modos:
+  - **Collage (rellena la hoja)**: eliges 1, 2, 3, 4, 6 o 9 fotos, o columnas×filas, y la rejilla llena todo el folio.
+  - **Tamaño exacto** (10×15 y otros): para recortar cada foto a esa medida.
+- **Separación entre fotos** y **Margen de la hoja**, en mm: a 0 no quedan huecos blancos y las fotos llegan al borde (impresión sin bordes). Antes aparecían huecos blancos.
 - Encuadre con el ratón: se arrastra la foto dentro de su hueco, en la hoja y en el editor, y hay zoom. «Rellenar» recorta; «Entera» la muestra completa.
 - Marco blanco independiente en Arriba, Abajo, Izquierda y Derecha, con «Los 4 iguales» y «Sin marco». Líneas de corte.
 - Añadir varias fotos a la vez, copias por foto, y girar, reordenar o quitar cada una.
@@ -51,6 +54,14 @@ Los datos que cambian en cada etiqueta son fichas de color que se arrastran al d
     - «Mejorar con Gemini»: IA de Google por internet. Necesita clave de API propia (se pone en «Ajustes» y se guarda solo en ese equipo) y tiene coste por foto.
     - Las dos reemplazan el original por la versión mejorada; los ajustes manuales se mantienen encima.
     - DeepSeek no sirve para esto: no tiene API para imágenes, solo texto.
+
+**Pósters y pancartas**
+- Imprime una imagen grande repartida en varios folios A4, para pegarlos después. Se elige en la pantalla de inicio.
+- Pasos: Imagen (foto o PDF) → Montaje → Imprime y pega.
+- Montaje por folios (2×2, 3×3, 2×1, 3×4… o columnas×filas) o por tamaño final (ancho en cm): el programa calcula cuántos folios salen y el tamaño final.
+- Imagen: «Rellenar (recorta)» o «Entera». «Solape» en mm para pegar los folios.
+- «Marcas de corte y pegado»: línea de puntos y un número de folio F·C (fila·columna).
+- Al imprimir salen todos los folios, cada uno con su número para saber el orden. Se recorta por la línea y se pegan solapando.
 
 Los trabajos se guardan en `Documentos\Escaneator`.
 

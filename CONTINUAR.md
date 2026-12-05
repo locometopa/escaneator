@@ -1,7 +1,7 @@
 # Escaneator — resumen para continuar
 
 Documento de traspaso: todo lo necesario para seguir el proyecto en otra conversación u otra herramienta.
-Fecha: 15 de noviembre de 2026 · Versión actual: **0.7.0**
+Fecha: 5 de diciembre de 2026 · Versión actual: **0.8.0**
 
 ## Qué es
 
@@ -51,9 +51,9 @@ escaneator/
 └─ CONTINUAR.md              Este documento
 ```
 
-## Cómo funciona la interfaz (0.7)
+## Cómo funciona la interfaz (0.8)
 
-Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trabajos guardados. Después, pasos guiados con «Atrás / Siguiente».
+Pantalla de inicio con cuatro tarjetas (etiquetas, impresos, fotografías y pósters) y trabajos guardados. Después, pasos guiados con «Atrás / Siguiente».
 
 **Etiquetas**: Hoja → Diseño → Datos → Imprimir
 - *Hoja*: una hoja puede tener varios tamaños de etiqueta, cada uno con sus columnas, filas, medidas y posición. Hay dos pestañas: «Elegir una plantilla» (galería con el dibujo de cada plantilla, A4 y rollo, y medidas editables en mm a la derecha; hay una de ejemplo, «Hojas con varios tamaños») y «Colocar las etiquetas a mano» (cada tamaño se arrastra a su sitio y se le da medida tirando de la esquina; botón «+ Añadir otro tamaño de etiqueta»). Se puede poner debajo una foto o un escaneo de la hoja para calcarla y colocar los tamaños encima.
@@ -73,7 +73,9 @@ Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trab
 - *Imprimir*: solo sale el texto; casilla para imprimir también la imagen (prueba en folio blanco); ajuste en mm.
 
 **Fotografías**: Fotos → Imprimir (tercera tarjeta del inicio)
-- *Fotos*: menús ordenados por secciones: **Hoja**, **Tamaño de cada foto**, **Encuadre**, **Marco blanco (mm)** y **Tus fotos**. Tamaño de papel (10×15, 13×18, 15×20, 9×13, cuadrada, carné, A4, Carta), orientación Vertical/Horizontal y «Una por hoja» o varias por página en una rejilla automática centrada; «rellenar (recorta)» o «entera (completa)»; añadir varias fotos a la vez; copias por foto; girar, reordenar o quitar cada foto.
+- *Fotos*: menús ordenados por secciones: **Hoja**, **Disposición**, **Separación y márgenes**, **Encuadre**, **Marco blanco (por foto)** y **Tus fotos**. Tamaño de papel (10×15, 13×18, 15×20, 9×13, cuadrada, carné, A4, Carta) y orientación Vertical/Horizontal; «rellenar (recorta)» o «entera (completa)»; añadir varias fotos a la vez; copias por foto; girar, reordenar o quitar cada foto.
+- *Disposición*: «Collage (rellena la hoja)» con 1, 2, 3, 4, 6 o 9 fotos, o columnas×filas, y la rejilla llena todo el folio; o «Tamaño exacto» (10×15 y otros), para recortar cada foto a esa medida.
+- *Separación y márgenes*: «Separación entre fotos» y «Margen de la hoja», en mm; a 0 no quedan huecos blancos y las fotos llegan al borde (impresión sin bordes). Antes aparecían huecos blancos.
 - *Encuadre por foto*: cada foto tiene `enc` {zoom, ox, oy, flip}. Se arrastra con el ratón dentro de su hueco, en la hoja y en el editor, y hay zoom. «Rellenar» recorta; «Entera» entra completa.
 - *Marco blanco*: la hoja tiene `marco` {arriba, abajo, izq, der} en vez de un borde único; cada lado es independiente, con botones «Los 4 iguales» y «Sin marco». Líneas de corte.
 - *Editor por foto*: el botón «Editar» abre un editor dedicado con botón «Volver»: vista grande para encuadrar arrastrando, zoom, Centrar, Girar 90°, Espejo; color y luz (brillo, contraste, color, nitidez, Auto‑arreglo, Blanco y negro, Restablecer); mejora con IA (local Real-ESRGAN y Gemini); y «Aplicar color y marco a todas».
@@ -87,6 +89,12 @@ Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trab
 - Modelo interno: `st.foto` con hoja, foto `{w,h}`, modo cover/contain, `marco` {arriba, abajo, izq, der} en la hoja, guias y `fotos[]`. Cada foto lleva `enc` {zoom, ox, oy, flip}. La rejilla se calcula con `rejillaFoto`.
 - Modelo de la mejora: cada foto guarda `original` + `src` procesado + `aj` {brillo,contraste,color,nitidez,auto}. Funciones: `procesarFoto`, `autoNiveles`, `enfocar`.
 
+**Pósters**: Imagen → Montaje → Imprimir y pegar (cuarta tarjeta del inicio)
+- *Imagen*: foto o PDF.
+- *Montaje*: por folios (2×2, 3×3, 2×1, 3×4… o columnas×filas) o por tamaño final (ancho en cm); el programa calcula cuántos folios y el tamaño final. Imagen «Rellenar (recorta)» o «Entera». «Solape» en mm. «Marcas de corte y pegado»: línea de puntos y número de folio F·C (fila·columna).
+- *Imprimir*: salen todos los folios, cada uno con su número; se recorta por la línea y se pegan solapando.
+- Modelo interno: `st.poster` con hoja, img, modo (`folios` | `tamaño`), cols/filas, anchoObj, ajuste (`cover` | `contain`), solape y marcas. Funciones: `posterGrid`, `imgEnPoster`, `pintarTileEn`.
+
 **Detalles internos útiles**
 - Por dentro los datos se guardan en el texto como `{Columna}`; en pantalla se pintan como fichas y al imprimir se
   sustituyen. El usuario nunca ve las llaves.
@@ -94,6 +102,7 @@ Pantalla de inicio con tres tarjetas (etiquetas, impresos y fotografías) y trab
   `@page { size: ANCHO ALTO; margin: 0 }`.
 - Trabajos guardados como `.json` en `Documentos\Escaneator` (en navegador, en `localStorage`).
 - Encaje automático de las etiquetas en la página con las funciones `encajarZona` y `encajarHoja`. El modo foto (`st.foto`) tiene su propio modelo (ver Fotografías).
+- Pósters: el reparto en folios con solape se calcula con `posterGrid`.
 - Fotografías: `framing()` y `celdaFoto()` dibujan la foto con el mismo código en pantalla y en impresión; `habilitarEncuadre()` activa el arrastre con el ratón.
 - `app.js` detecta si corre dentro de Tauri (`window.__TAURI__`); si no, funciona en modo prueba de navegador.
 - La hoja guarda sus tamaños en `hoja.zonas[]`: cada zona tiene x, y, cols, filas, w, h, sepH, sepV, campos[] y activo. Los trabajos guardados con el formato anterior se convierten solos al abrirlos.
@@ -143,5 +152,5 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 ## Texto para pegar al empezar en otro sitio
 
 > Sigo con mi programa Escaneator (Tauri 2, Rust + web) en `C:\Proyectos\escaneator`. Lee `CONTINUAR.md` y
-> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.7) funciona en navegador. Está en GitHub y el
+> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.8) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
 > instalador de Windows se compila con GitHub Actions; falta probar con escáner e impresora reales. Respóndeme en español.
