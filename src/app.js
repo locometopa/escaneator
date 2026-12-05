@@ -108,7 +108,7 @@ function nuevoPoster() {
 function nuevoFoto() {
   return { tipo: 'fotos', nombre: '', hoja: { ancho: 102, alto: 152 }, disp: 'collage', collage: { cols: 1, filas: 1 }, foto: { w: 102, h: 152 }, gap: 0, margen: 0, modo: 'cover', marco: { arriba: 0, abajo: 0, izq: 0, der: 0 }, guias: false, fotos: [], ajusteX: 0, ajusteY: 0 };
 }
-const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null, poster: nuevoPoster() };
+const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null, poster: nuevoPoster(), impresoras: null, impresora: '', imprimirDir: false };
 const actual = () => (st.pantalla === 'imp' ? st.imp : st.pantalla === 'foto' ? st.foto : st.pantalla === 'poster' ? st.poster : st.etq);
 const zonaAct = () => { const zs = st.etq.hoja.zonas; return zs.find((z) => z.id === st.zona) || zs[0]; };
 const cont = () => (st.pantalla === 'imp' ? st.imp : zonaAct()); // quién tiene los textos que se están editando
@@ -1221,7 +1221,8 @@ function derFotoImprimir() {
     <div class="pista"><b>☝</b><span>En la impresora elige papel de <b>${fmt(f.hoja.ancho)} × ${fmt(f.hoja.alto)} mm</b>${f.margen === 0 && f.gap === 0 ? ' y «Sin bordes» si puede' : ''}. El programa ya le dice ese tamaño.</span></div>
     ${ajusteHTML(f)}
     <button class="principal enorme" id="imprimir">Imprimir</button>
-    <p class="nota">En la ventana de impresión: márgenes «Ninguno» y escala 100 %. Así no salen huecos blancos a los lados.</p>`;
+    <p class="nota">En la ventana de impresión: márgenes «Ninguno» y escala 100 %. Así no salen huecos blancos a los lados.</p>
+    ${bloqueImprimirDirecto()}`;
 }
 async function girarFoto(i) {
   const pp = st.foto.fotos[i]; if (!pp) return;
@@ -1409,7 +1410,8 @@ function derPosterImprimir() {
     <div class="pista"><b>☝</b><span>En la impresora elige <b>${fmt(ps.hoja.ancho)} × ${fmt(ps.hoja.alto)} mm</b> y escala <b>100 %</b> (nada de «ajustar a la página»).</span></div>
     ${ajusteHTML(ps)}
     <button class="principal enorme" id="imprimir">Imprimir los ${total} folios</button>
-    <p class="nota">Recorta por la línea de puntos del lado que se solapa y pega ese folio encima del siguiente.</p>`;
+    <p class="nota">Recorta por la línea de puntos del lado que se solapa y pega ese folio encima del siguiente.</p>
+    ${bloqueImprimirDirecto()}`;
 }
 async function girarPoster() {
   const ps = st.poster; if (!ps.img) return;
@@ -1471,6 +1473,7 @@ function pintarDer() {
     : p === 'foto' ? [derFotoFotos, derFotoImprimir][n]()
     : p === 'poster' ? [derPosterImagen, derPosterMontaje, derPosterImprimir][n]()
     : [derImpHoja, derImpRellenar, derImpRevisar][n]();
+  if ((p === 'foto' || p === 'poster')) cargarImpresoras();
   if (p === 'foto' && n === 0 && st.fotoSel) pintarEfMarco();
   if (p === 'etq' && n === 0) alertaHoja();
   if (p === 'etq' && n === 1) pintarEjemplos();
@@ -1818,6 +1821,91 @@ function paginaImp(ancho, alto, ajX, ajY) {
   p.append(capa);
   return { p, capa };
 }
+/* ---------- Impresión directa (PDF ya con el tamaño) ---------- */
+function sumatraPaper(ancho, alto) {
+  const map = [[210, 297, 'A4'], [297, 210, 'A4'], [148, 210, 'A5'], [210, 148, 'A5'], [297, 420, 'A3'], [420, 297, 'A3'], [105, 148, 'A6'], [216, 279, 'letter'], [216, 356, 'legal']];
+  const m = map.find((x) => Math.abs(x[0] - ancho) < 1 && Math.abs(x[1] - alto) < 1);
+  return m ? `paper=${m[2]},noscale` : 'noscale';
+}
+function cargarImpresoras() {
+  if (st.impresoras !== null || !esTauri) return;
+  st.impresoras = [];
+  invoke('imprimir_disponible').then((v) => { st.imprimirDir = !!v; }).catch(() => {});
+  invoke('listar_impresoras').then((txt) => { try { st.impresoras = JSON.parse(txt); } catch (e) { st.impresoras = []; } if (st.impresora === '' && st.impresoras[0]) st.impresora = st.impresoras[0]; if (st.pantalla === 'foto' || st.pantalla === 'poster') pintarDer(); }).catch(() => {});
+}
+function bloqueImprimirDirecto() {
+  if (!esTauri) return `<div class="botones" style="margin-top:8px"><button id="imprimirDir" class="mini">Guardar como PDF (tamaño exacto)</button></div><p class="nota">En el programa instalado, esto imprime directo sin volver a elegir el papel.</p>`;
+  const lista = st.impresoras || [];
+  return `<h3>Impresión directa</h3>
+    ${lista.length ? `<label class="c"><span>Impresora</span><select id="selImpresora">${lista.map((n) => `<option ${n === st.impresora ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
+    <button class="principal enorme" id="imprimirDir" style="margin-top:8px">Imprimir directo (sin diálogo)</button>
+    <p class="nota">Sale ya con el tamaño elegido, sin volver a configurarlo. En papeles no estándar (10×15…), deja ese tamaño como predeterminado de la impresora una vez y a partir de ahí es automático.</p>`;
+}
+function canvasFotoPagina(f, items, rej, imgs, k) {
+  const cv = document.createElement('canvas'); cv.width = Math.round(f.hoja.ancho * k); cv.height = Math.round(f.hoja.alto * k);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  items.forEach((foto, idx) => {
+    const col = idx % rej.cols, fila = Math.floor(idx / rej.cols);
+    const cx = rej.ox + col * rej.stepX, cy = rej.oy + fila * rej.stepY, m = f.marco;
+    const vx = cx + m.izq, vy = cy + m.arriba, vw = Math.max(1, rej.fw - m.izq - m.der), vh = Math.max(1, rej.fh - m.arriba - m.abajo);
+    const img = imgs[foto.src]; if (!img) return;
+    const ar = (foto.pxA || 1) / (foto.pxH || 1), fr = framing(f.modo, foto.enc, vw, vh, ar);
+    ctx.save(); ctx.beginPath(); ctx.rect(vx * k, vy * k, vw * k, vh * k); ctx.clip();
+    const dx = (vx + fr.left) * k, dy = (vy + fr.top) * k, dw = fr.dw * k, dh = fr.dh * k;
+    if (foto.enc && foto.enc.flip) { ctx.translate(dx + dw, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, dy, dw, dh); }
+    else ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+  });
+  return cv;
+}
+function canvasPosterTile(ps, g, c, r, img, k) {
+  const cv = document.createElement('canvas'); cv.width = Math.round(g.pw * k); cv.height = Math.round(g.ph * k);
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const im = imgEnPoster(ps, g);
+  ctx.drawImage(img, (im.left - c * g.stepX) * k, (im.top - r * g.stepY) * k, im.iw * k, im.ih * k);
+  if (ps.marcas) {
+    ctx.strokeStyle = '#e05a2b'; ctx.lineWidth = Math.max(1, 0.3 * k); ctx.setLineDash([4, 4]);
+    if (c < g.cols - 1) { const x = (g.pw - g.sol) * k; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, g.ph * k); ctx.stroke(); }
+    if (r < g.filas - 1) { const y = (g.ph - g.sol) * k; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(g.pw * k, y); ctx.stroke(); }
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e05a2b'; ctx.fillRect(1.5 * k, 1.5 * k, 15 * k, 6 * k);
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(3.4 * k)}px Arial`; ctx.textBaseline = 'middle';
+    ctx.fillText(`F${r + 1}·C${c + 1}`, 2.6 * k, 4.6 * k);
+  }
+  return cv;
+}
+async function generarPdfFoto() {
+  const f = st.foto, items = itemsFoto(f); if (!items.length) { aviso('Añade alguna foto.', true); return null; }
+  const rej = rejillaFoto(f), pags = paginarFoto(f).filter((pg) => pg.length), k = 200 / 25.4;
+  const srcs = [...new Set(items.map((x) => x.src))], imgs = {};
+  await Promise.all(srcs.map(async (sr) => { imgs[sr] = await cargarImg(sr); }));
+  const { jsPDF } = window.jspdf, orient = f.hoja.ancho >= f.hoja.alto ? 'landscape' : 'portrait';
+  const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [f.hoja.ancho, f.hoja.alto] });
+  pags.forEach((pg, pi) => { if (pi > 0) doc.addPage([f.hoja.ancho, f.hoja.alto], orient); doc.addImage(canvasFotoPagina(f, pg, rej, imgs, k).toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, f.hoja.ancho, f.hoja.alto); });
+  return { b64: doc.output('datauristring').split(',')[1], ancho: f.hoja.ancho, alto: f.hoja.alto, ajustes: sumatraPaper(f.hoja.ancho, f.hoja.alto) };
+}
+async function generarPdfPoster() {
+  const ps = st.poster; if (!ps.img) { aviso('Añade una imagen.', true); return null; }
+  const g = posterGrid(ps), img = await cargarImg(ps.img.src), k = 200 / 25.4;
+  const { jsPDF } = window.jspdf, orient = ps.hoja.ancho >= ps.hoja.alto ? 'landscape' : 'portrait';
+  const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [ps.hoja.ancho, ps.hoja.alto] });
+  let primero = true;
+  for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, ps.hoja.ancho, ps.hoja.alto); }
+  return { b64: doc.output('datauristring').split(',')[1], ancho: ps.hoja.ancho, alto: ps.hoja.alto, ajustes: sumatraPaper(ps.hoja.ancho, ps.hoja.alto) };
+}
+async function imprimirDirecto() {
+  const av = aviso('Preparando…', false, 60000);
+  try {
+    const gen = st.pantalla === 'poster' ? await generarPdfPoster() : await generarPdfFoto();
+    if (!gen) return;
+    if (!esTauri) { const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + gen.b64; a.download = (actual().nombre || 'escaneator') + '.pdf'; a.click(); aviso('PDF guardado con el tamaño exacto.'); return; }
+    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes: gen.ajustes });
+    aviso(r === 'abierto' ? 'Abierto en el visor de PDF para imprimir.' : 'Enviado a la impresora con el tamaño ya puesto.');
+  } catch (e) { aviso('No se pudo imprimir: ' + (e.message || e), true, 8000); } finally { av.remove(); }
+}
+$('#der').addEventListener('click', (ev) => { if (ev.target.id === 'imprimirDir') imprimirDirecto(); });
+$('#der').addEventListener('change', (ev) => { if (ev.target.id === 'selImpresora') st.impresora = ev.target.value; });
+
 async function imprimir() {
   finEdicion(); st.sel = null;
   const cont = $('#impresion'); cont.innerHTML = '';

@@ -37,6 +37,21 @@ jobs:
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           Copy-Item -Path (Join-Path $exe.Directory.FullName '*') -Destination $out -Recurse -Force
           Get-ChildItem $out
+      - name: Descargar SumatraPDF (impresión directa)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://www.sumatrapdfreader.org/dl/rel/3.6.1/SumatraPDF-3.6.1-64.zip'
+          $zip = Join-Path $env:RUNNER_TEMP 'sumatra.zip'
+          $tmp = Join-Path $env:RUNNER_TEMP 'sumatra'
+          $out = 'src-tauri/resources/sumatra'
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $tmp -Force
+          $exe = Get-ChildItem $tmp -Recurse -Filter *.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item -Path $exe.FullName -Destination (Join-Path $out 'SumatraPDF.exe') -Force
+          Get-ChildItem $out
       - run: npx tauri build
       - uses: actions/upload-artifact@v4
         with:

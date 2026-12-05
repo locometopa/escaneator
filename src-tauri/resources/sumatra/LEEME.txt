@@ -1,0 +1,1 @@
+Aquí se incluye SumatraPDF (impresión directa sin diálogo) al compilar en GitHub.

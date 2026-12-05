@@ -248,6 +248,70 @@ async fn mejorar_ia_gemini(entrada: String, clave: String, modelo: String, instr
     .map_err(|e| e.to_string())?
 }
 
+/// Carpeta del motor de impresión silenciosa (SumatraPDF), si se incluyó al compilar.
+fn carpeta_sumatra(app: &tauri::AppHandle) -> Option<PathBuf> {
+    let dir = app.path().resource_dir().ok()?.join("sumatra");
+    let limpio = { let s = dir.to_string_lossy(); PathBuf::from(s.strip_prefix(r"\\?\").map(|x| x.to_string()).unwrap_or_else(|| s.into_owned())) };
+    let exe = limpio.join("SumatraPDF.exe");
+    if exe.exists() { Some(exe) } else { None }
+}
+
+/// Dice si se puede imprimir sin diálogo (hay SumatraPDF incluido).
+#[tauri::command]
+fn imprimir_disponible(app: tauri::AppHandle) -> bool {
+    carpeta_sumatra(&app).is_some()
+}
+
+/// Lista las impresoras instaladas en Windows.
+#[tauri::command]
+async fn listar_impresoras() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let mut orden = Command::new("powershell.exe");
+        orden.args(["-NoProfile", "-NonInteractive", "-Command", "Get-Printer | Select-Object -ExpandProperty Name"]);
+        #[cfg(windows)]
+        { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
+        let salida = orden.output().map_err(|e| e.to_string())?;
+        let txt = String::from_utf8_lossy(&salida.stdout);
+        let lista: Vec<&str> = txt.lines().map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+        Ok(serde_json::to_string(&lista).unwrap_or_else(|_| "[]".into()))
+    }).await.map_err(|e| e.to_string())?
+}
+
+/// Imprime un PDF (en base64) sin diálogo con el tamaño ya puesto; si no hay motor, lo abre en el visor.
+#[tauri::command]
+async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, ajustes: String) -> Result<String, String> {
+    let bytes = base64::engine::general_purpose::STANDARD.decode(datos.trim()).map_err(|e| format!("PDF no válido: {e}"))?;
+    let sumatra = carpeta_sumatra(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        let archivo = std::env::temp_dir().join(format!("escaneator_{}.pdf", std::process::id()));
+        fs::write(&archivo, &bytes).map_err(|e| e.to_string())?;
+        if let Some(exe) = sumatra {
+            let mut orden = Command::new(&exe);
+            orden.arg("-silent").arg("-exit-when-done");
+            if impresora.trim().is_empty() { orden.arg("-print-to-default"); } else { orden.arg("-print-to").arg(impresora.trim()); }
+            if !ajustes.trim().is_empty() { orden.arg("-print-settings").arg(ajustes.trim()); }
+            orden.arg(&archivo);
+            #[cfg(windows)]
+            { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
+            let salida = orden.output().map_err(|e| format!("no se pudo imprimir: {e}"))?;
+            let _ = fs::remove_file(&archivo);
+            if !salida.status.success() {
+                let err = String::from_utf8_lossy(&salida.stderr).trim().to_string();
+                return Err(if err.is_empty() { "la impresora rechazó el trabajo".into() } else { err });
+            }
+            Ok("impreso".to_string())
+        } else {
+            // Sin motor silencioso: abrir el PDF en el visor por defecto para imprimir desde ahí.
+            let mut orden = Command::new("cmd");
+            orden.args(["/C", "start", ""]).arg(&archivo);
+            #[cfg(windows)]
+            { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
+            orden.spawn().map_err(|e| e.to_string())?;
+            Ok("abierto".to_string())
+        }
+    }).await.map_err(|e| e.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -260,7 +324,10 @@ pub fn run() {
             escanear,
             ia_local_disponible,
             mejorar_ia_local,
-            mejorar_ia_gemini
+            mejorar_ia_gemini,
+            imprimir_disponible,
+            listar_impresoras,
+            imprimir_pdf
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar Escaneator");
