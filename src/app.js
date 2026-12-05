@@ -1893,21 +1893,38 @@ async function generarPdfPoster(opt) {
   return { b64: doc.output('datauristring').split(',')[1], ancho: ps.hoja.ancho, alto: ps.hoja.alto, ajustes: sumatraPaper(ps.hoja.ancho, ps.hoja.alto) };
 }
 const OPC_CALIDAD = { normal: { dpi: 200, fmt: 'JPEG', q: 0.92 }, alta: { dpi: 300, fmt: 'JPEG', q: 0.96 }, maxima: { dpi: 300, fmt: 'PNG', q: 1 } };
-async function imprimirDirecto(conDialogo) {
-  const av = aviso(conDialogo ? 'Abriendo los ajustes de la impresora…' : 'Preparando la impresión…', false, 120000);
+async function imprimirDirecto() {
+  const av = aviso('Preparando la impresión…', false, 120000);
   try {
     const opt = OPC_CALIDAD[st.calidad] || OPC_CALIDAD.alta;
     const gen = st.pantalla === 'poster' ? await generarPdfPoster(opt) : await generarPdfFoto(opt);
     if (!gen) return;
     if (!esTauri) { const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + gen.b64; a.download = (actual().nombre || 'escaneator') + '.pdf'; a.click(); aviso('PDF guardado con el tamaño exacto.'); return; }
     let ajustes = gen.ajustes; const cop = Math.max(1, st.copiasImp | 0); if (cop > 1) ajustes += ',' + cop + 'x';
-    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes, dialogo: !!conDialogo });
-    aviso(r === 'abierto' ? 'Abierto en el visor de PDF. Pulsa Imprimir ahí y elige el papel.'
-      : r === 'dialogo' ? 'Se abrió la ventana de la impresora. Pulsa “Preferencias” para el tipo de papel y la calidad, y dale a Imprimir.'
-      : 'Enviado a la impresora con el tamaño ya puesto.', false, 9000);
+    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes });
+    aviso(r === 'abierto' ? 'Abierto en el visor de PDF. Pulsa Imprimir ahí y elige el papel.' : 'Enviado a la impresora.', false, 6000);
   } catch (e) { aviso('No se pudo imprimir: ' + (e.message || e), true, 8000); } finally { av.remove(); }
 }
 const TXT_CALIDAD = { normal: 'Rápida, para el día a día.', alta: '300 ppp, más nítida. Recomendada para fotos.', maxima: 'Sin compresión, la mejor; tarda algo más.' };
+/* Abre las "Preferencias de impresión" del driver y, al cerrarlas, ofrece imprimir. */
+async function imprimirConAjustes() {
+  const av = aviso('Elige el tipo de papel y la calidad en la ventana de la impresora y pulsa Aceptar.', false, 600000);
+  let nombre;
+  try { nombre = await invoke('preferencias_impresora', { impresora: st.impresora || '' }); }
+  catch (e) { av.remove(); aviso('No se pudo abrir la ventana de la impresora: ' + (e.message || e), true, 8000); return; }
+  av.remove();
+  if (nombre && !st.impresora) st.impresora = nombre;
+  const d = dialogo(`<h2>¿Imprimir ahora?</h2>
+    <p>Se imprimirá en <b>${esc(nombre || st.impresora)}</b> con el tipo de papel y la calidad que acabas de elegir.</p>
+    <div class="pie"><button data-r="otra">Volver a los ajustes</button><button data-r="cancel">Cancelar</button><button class="principal" data-r="ok">Imprimir</button></div>`);
+  d.onclick = (ev) => {
+    const b = ev.target.closest('button'); if (!b || !b.dataset.r) return;
+    d.close();
+    if (b.dataset.r === 'ok') imprimirDirecto();
+    else if (b.dataset.r === 'otra') imprimirConAjustes();
+  };
+  d.oncancel = () => d.close();
+}
 /* Ventana propia de impresión: una sola, con impresora, calidad y copias. */
 function ventanaImprimir() {
   const o = actual(), poster = st.pantalla === 'poster', lista = st.impresoras || [];
@@ -1918,7 +1935,7 @@ function ventanaImprimir() {
       <p class="nota" id="vTxtCal">${TXT_CALIDAD[st.calidad]}</p></div>
     <label class="c"><span>Copias</span><input type="number" min="1" max="99" id="vCopias" value="${st.copiasImp}" style="width:90px"></label>
     <p class="nota">Papel ${fmt(o.hoja.ancho)} × ${fmt(o.hoja.alto)} mm.</p>
-    <p class="nota"><b>Imprimir con ajustes</b> abre la ventana de la impresora: ahí, en <b>Preferencias</b>, eliges el <b>tipo de papel</b> (papel fotográfico) y la <b>calidad superior</b>. Es lo que más mejora el color y la nitidez.</p>
+    <p class="nota"><b>Imprimir con ajustes</b> abre las preferencias de tu impresora: ahí eliges el <b>tipo de papel</b> (papel fotográfico) y la <b>calidad</b>. Es lo que más mejora el color y la nitidez.</p>
     <div class="pie">${esTauri
       ? '<button data-r="cancel">Cancelar</button><button data-r="directo">Imprimir directo</button><button class="principal" data-r="prefs">Imprimir con ajustes…</button>'
       : '<button data-r="cancel">Cancelar</button><button class="principal" data-r="directo">Guardar como PDF</button>'}</div>`);
@@ -1929,8 +1946,8 @@ function ventanaImprimir() {
     st.copiasImp = Math.max(1, Math.min(99, Math.round(num($('#vCopias', d).value, 1))));
     const imp = $('#vImpresora', d); if (imp) st.impresora = imp.value;
     d.close();
-    if (r === 'prefs') imprimirDirecto(true);
-    else if (r === 'directo') imprimirDirecto(false);
+    if (r === 'prefs') imprimirConAjustes();
+    else if (r === 'directo') imprimirDirecto();
   };
   d.oncancel = () => d.close();
 }

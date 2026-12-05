@@ -267,7 +267,7 @@ fn imprimir_disponible(app: tauri::AppHandle) -> bool {
 async fn listar_impresoras() -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(|| {
         let mut orden = Command::new("powershell.exe");
-        orden.args(["-NoProfile", "-NonInteractive", "-Command", "Get-Printer | Select-Object -ExpandProperty Name"]);
+        orden.args(["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Printer | Sort-Object @{e={-not $_.Default}} | Select-Object -ExpandProperty Name"]);
         #[cfg(windows)]
         { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
         let salida = orden.output().map_err(|e| e.to_string())?;
@@ -277,9 +277,36 @@ async fn listar_impresoras() -> Result<String, String> {
     }).await.map_err(|e| e.to_string())?
 }
 
+/// Abre la ventana "Preferencias de impresión" del driver (tipo de papel, calidad...).
+/// Espera a que el usuario la cierre; los cambios quedan como ajustes de esa impresora.
+#[tauri::command]
+async fn preferencias_impresora(impresora: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut nombre = impresora.trim().to_string();
+        if nombre.is_empty() {
+            let mut ps = Command::new("powershell.exe");
+            ps.args(["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-CimInstance Win32_Printer | Where-Object Default).Name"]);
+            #[cfg(windows)]
+            { use std::os::windows::process::CommandExt; ps.creation_flags(0x0800_0000); }
+            let salida = ps.output().map_err(|e| e.to_string())?;
+            nombre = String::from_utf8_lossy(&salida.stdout).trim().to_string();
+        }
+        if nombre.is_empty() { return Err("no hay ninguna impresora predeterminada".into()); }
+        let estado = Command::new("rundll32.exe")
+            .arg("printui.dll,PrintUIEntry")
+            .arg("/e")
+            .arg("/n")
+            .arg(&nombre)
+            .status()
+            .map_err(|e| format!("no se pudo abrir la ventana de la impresora: {e}"))?;
+        if !estado.success() { return Err("Windows no pudo abrir las preferencias de esa impresora".into()); }
+        Ok(nombre)
+    }).await.map_err(|e| e.to_string())?
+}
+
 /// Imprime un PDF (en base64) sin diálogo con el tamaño ya puesto; si no hay motor, lo abre en el visor.
 #[tauri::command]
-async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, ajustes: String, dialogo: bool) -> Result<String, String> {
+async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, ajustes: String) -> Result<String, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(datos.trim()).map_err(|e| format!("PDF no válido: {e}"))?;
     let sumatra = carpeta_sumatra(&app);
     tauri::async_runtime::spawn_blocking(move || {
@@ -289,16 +316,6 @@ async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, a
             let mut orden = Command::new(&exe);
             #[cfg(windows)]
             { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
-            if dialogo {
-                // Abre el diálogo de impresión de Windows: desde ahí, el botón
-                // "Preferencias" muestra el tipo de papel y la calidad de la impresora.
-                orden.arg("-print-dialog").arg("-exit-when-done");
-                if !impresora.trim().is_empty() { orden.arg("-print-to").arg(impresora.trim()); }
-                orden.arg(&archivo);
-                orden.spawn().map_err(|e| format!("no se pudo abrir la ventana de impresión: {e}"))?;
-                // No esperamos a que el usuario cierre el diálogo; dejamos el PDF en temp.
-                return Ok("dialogo".to_string());
-            }
             orden.arg("-silent").arg("-exit-when-done");
             if impresora.trim().is_empty() { orden.arg("-print-to-default"); } else { orden.arg("-print-to").arg(impresora.trim()); }
             if !ajustes.trim().is_empty() { orden.arg("-print-settings").arg(ajustes.trim()); }
@@ -337,6 +354,7 @@ pub fn run() {
             mejorar_ia_gemini,
             imprimir_disponible,
             listar_impresoras,
+            preferencias_impresora,
             imprimir_pdf
         ])
         .run(tauri::generate_context!())
