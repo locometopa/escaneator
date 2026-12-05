@@ -1,6 +1,9 @@
 //! Parte nativa de Escaneator: guarda los trabajos en Documentos\Escaneator
 //! y maneja el escáner de Windows (WIA) a través de PowerShell.
 
+#[cfg(windows)]
+mod perfil;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -277,42 +280,54 @@ async fn listar_impresoras() -> Result<String, String> {
     }).await.map_err(|e| e.to_string())?
 }
 
-/// Abre la ventana "Preferencias de impresión" del driver (tipo de papel, calidad...).
-/// Espera a que el usuario la cierre; los cambios quedan como ajustes de esa impresora.
+/// Abre las preferencias del controlador de la impresora y devuelve en base64 los ajustes
+/// elegidos ("" si se cancela). No cambia los ajustes predeterminados de Windows.
 #[tauri::command]
-async fn preferencias_impresora(impresora: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut nombre = impresora.trim().to_string();
-        if nombre.is_empty() {
-            let mut ps = Command::new("powershell.exe");
-            ps.args(["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-CimInstance Win32_Printer | Where-Object Default).Name"]);
-            #[cfg(windows)]
-            { use std::os::windows::process::CommandExt; ps.creation_flags(0x0800_0000); }
-            let salida = ps.output().map_err(|e| e.to_string())?;
-            nombre = String::from_utf8_lossy(&salida.stdout).trim().to_string();
-        }
-        if nombre.is_empty() { return Err("no hay ninguna impresora predeterminada".into()); }
-        let estado = Command::new("rundll32.exe")
-            .arg("printui.dll,PrintUIEntry")
-            .arg("/e")
-            .arg("/n")
-            .arg(&nombre)
-            .status()
-            .map_err(|e| format!("no se pudo abrir la ventana de la impresora: {e}"))?;
-        if !estado.success() { return Err("Windows no pudo abrir las preferencias de esa impresora".into()); }
-        Ok(nombre)
-    }).await.map_err(|e| e.to_string())?
+async fn configurar_impresora(window: tauri::WebviewWindow, impresora: String, base: String) -> Result<String, String> {
+    #[cfg(windows)]
+    {
+        let hwnd = window.hwnd().map(|h| h.0 as isize).unwrap_or(0);
+        let nombre = if impresora.trim().is_empty() { impresora_predeterminada()? } else { impresora.trim().to_string() };
+        let base = if base.trim().is_empty() { None } else { base64::engine::general_purpose::STANDARD.decode(base.trim()).ok() };
+        tauri::async_runtime::spawn_blocking(move || {
+            match perfil::elegir(hwnd, &nombre, base)? {
+                Some(dm) => Ok(base64::engine::general_purpose::STANDARD.encode(dm)),
+                None => Ok(String::new()),
+            }
+        }).await.map_err(|e| e.to_string())?
+    }
+    #[cfg(not(windows))]
+    { let _ = (window, impresora, base); Err("solo disponible en Windows".into()) }
+}
+
+#[cfg(windows)]
+fn impresora_predeterminada() -> Result<String, String> {
+    let mut ps = Command::new("powershell.exe");
+    ps.args(["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-CimInstance Win32_Printer | Where-Object Default).Name"]);
+    { use std::os::windows::process::CommandExt; ps.creation_flags(0x0800_0000); }
+    let salida = ps.output().map_err(|e| e.to_string())?;
+    let n = String::from_utf8_lossy(&salida.stdout).trim().to_string();
+    if n.is_empty() { Err("no hay ninguna impresora predeterminada".into()) } else { Ok(n) }
 }
 
 /// Imprime un PDF (en base64) sin diálogo con el tamaño ya puesto; si no hay motor, lo abre en el visor.
 #[tauri::command]
-async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, ajustes: String) -> Result<String, String> {
+async fn imprimir_pdf(app: tauri::AppHandle, datos: String, impresora: String, ajustes: String, perfil: String) -> Result<String, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(datos.trim()).map_err(|e| format!("PDF no válido: {e}"))?;
     let sumatra = carpeta_sumatra(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let archivo = std::env::temp_dir().join(format!("escaneator_{}.pdf", std::process::id()));
         fs::write(&archivo, &bytes).map_err(|e| e.to_string())?;
         if let Some(exe) = sumatra {
+            // Ajustes guardados de la impresora (sin bordes, papel, calidad), solo durante esta impresión.
+            #[cfg(windows)]
+            let _temporal = if perfil.trim().is_empty() { None } else {
+                let dm = base64::engine::general_purpose::STANDARD.decode(perfil.trim()).map_err(|e| format!("ajustes guardados no válidos: {e}"))?;
+                let nombre = if impresora.trim().is_empty() { impresora_predeterminada()? } else { impresora.trim().to_string() };
+                Some(perfil::aplicar(&nombre, &dm)?)
+            };
+            #[cfg(not(windows))]
+            let _ = &perfil;
             let mut orden = Command::new(&exe);
             #[cfg(windows)]
             { use std::os::windows::process::CommandExt; orden.creation_flags(0x0800_0000); }
@@ -354,7 +369,7 @@ pub fn run() {
             mejorar_ia_gemini,
             imprimir_disponible,
             listar_impresoras,
-            preferencias_impresora,
+            configurar_impresora,
             imprimir_pdf
         ])
         .run(tauri::generate_context!())

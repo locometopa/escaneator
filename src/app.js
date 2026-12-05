@@ -108,7 +108,7 @@ function nuevoPoster() {
 function nuevoFoto() {
   return { tipo: 'fotos', nombre: '', hoja: { ancho: 102, alto: 152 }, disp: 'collage', collage: { cols: 1, filas: 1 }, foto: { w: 102, h: 152 }, gap: 0, margen: 0, modo: 'cover', marco: { arriba: 0, abajo: 0, izq: 0, der: 0 }, guias: false, fotos: [], ajusteX: 0, ajusteY: 0 };
 }
-const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null, poster: nuevoPoster(), impresoras: null, impresora: '', imprimirDir: false, calidad: 'alta', copiasImp: 1 };
+const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null, poster: nuevoPoster(), impresoras: null, impresora: '', imprimirDir: false, calidad: 'alta', copiasImp: 1, bordes: 'sin' };
 const actual = () => (st.pantalla === 'imp' ? st.imp : st.pantalla === 'foto' ? st.foto : st.pantalla === 'poster' ? st.poster : st.etq);
 const zonaAct = () => { const zs = st.etq.hoja.zonas; return zs.find((z) => z.id === st.zona) || zs[0]; };
 const cont = () => (st.pantalla === 'imp' ? st.imp : zonaAct()); // quién tiene los textos que se están editando
@@ -144,7 +144,7 @@ function aviso(texto, error = false, ms = 3500) {
 }
 function dialogo(html) {
   const d = $('#dlg');
-  d.onclick = null; d.oncancel = null;
+  d.onclick = null; d.oncancel = null; d.onchange = null;
   d.innerHTML = html;
   if (!d.open) d.showModal();
   return d;
@@ -559,6 +559,35 @@ function pintarEstado() {
 }
 function libre(html) { const l = $('#lienzo'); l.className = 'libre'; l.innerHTML = html; return l; }
 const campoNum = (etq, attr, v, paso = 0.1) => `<label class="c"><span>${etq}</span><input type="number" step="${paso}" ${attr} value="${v}"></label>`;
+/* ---------- Miniaturas: iconos dibujados a escala para elegir de un vistazo ---------- */
+const MINI = 46;
+const cajaIco = (w, h, max = 40) => { const k = max / Math.max(w, h); return { W: w * k, H: h * k, x: (MINI - w * k) / 2, y: (MINI - h * k) / 2 }; };
+const fotoMini = (x, y, w, h, ajuste = 'slice') => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid ${ajuste}"><rect width="30" height="20" fill="#9cc9f0"/><circle cx="8" cy="6" r="3" fill="#ffd27a"/><path d="M0 20L10 10L16 15L22 8L30 16V20Z" fill="#6fbf86"/></svg>`;
+const svgIco = (cuerpo) => `<svg viewBox="0 0 ${MINI} ${MINI}" aria-hidden="true">${cuerpo}</svg>`;
+const papelIco = (c) => `<rect x="${c.x}" y="${c.y}" width="${c.W}" height="${c.H}" rx="1.5" class="iPapel"/>`;
+function icoPapel(w, h) { return svgIco(papelIco(cajaIco(w, h))); }
+function icoFotoTam(w, h) { const c = cajaIco(w, h, 34); return svgIco(fotoMini(c.x, c.y, c.W, c.H) + `<rect x="${c.x}" y="${c.y}" width="${c.W}" height="${c.H}" fill="none" class="iBorde"/>`); }
+function icoRejilla(w, h, cols, filas, gap = 1.3) {
+  const c = cajaIco(w, h), cw = (c.W - gap * (cols + 1)) / cols, ch = (c.H - gap * (filas + 1)) / filas;
+  let s = papelIco(c);
+  for (let r = 0; r < filas; r++) for (let k = 0; k < cols; k++) s += fotoMini(c.x + gap + k * (cw + gap), c.y + gap + r * (ch + gap), cw, ch);
+  return svgIco(s);
+}
+function icoPoster(pw, ph, cols, filas) {
+  const c = cajaIco(pw * cols, ph * filas);
+  let s = fotoMini(c.x, c.y, c.W, c.H);
+  for (let k = 1; k < cols; k++) s += `<line x1="${c.x + (c.W * k) / cols}" y1="${c.y}" x2="${c.x + (c.W * k) / cols}" y2="${c.y + c.H}" class="iCorte"/>`;
+  for (let r = 1; r < filas; r++) s += `<line x1="${c.x}" y1="${c.y + (c.H * r) / filas}" x2="${c.x + c.W}" y2="${c.y + (c.H * r) / filas}" class="iCorte"/>`;
+  return svgIco(s + `<rect x="${c.x}" y="${c.y}" width="${c.W}" height="${c.H}" fill="none" class="iBorde"/>`);
+}
+function icoEncuadre(modo, w = 30, h = 42) { const c = cajaIco(w, h); return svgIco(papelIco(c) + fotoMini(c.x, c.y, c.W, c.H, modo === 'cover' ? 'slice' : 'meet')); }
+function icoBordes(modo, w = 30, h = 42) {
+  const c = cajaIco(w, h), m = modo === 'con' ? 3.2 : 0;
+  return svgIco(papelIco(c) + fotoMini(c.x + m, c.y + m, c.W - 2 * m, c.H - 2 * m));
+}
+/* Mosaico de opciones con miniatura (como los menús de las apps de impresión). */
+const mosaico = (attr, items, activo, clase = '') => `<div class="mosaico ${clase}">${items.map((it) => `<button ${attr}="${it.v}" class="tesela ${String(it.v) === String(activo) ? 'activa' : ''}" title="${esc(it.t || it.n)}">${it.ico}<span>${it.n}</span></button>`).join('')}</div>`;
+
 /* Sección plegable del panel; recuerda si el usuario la abrió o la cerró. */
 const secAbiertas = {};
 function seccion(clave, titulo, cuerpo, abierta = true) {
@@ -676,7 +705,7 @@ function derHoja() {
   const h = st.etq.hoja, za = zonaAct(), varias = h.zonas.length > 1, c = h.calco;
   const z4 = (z, k, v, paso) => `data-z="${z.id}" data-zk="${k}"` + (paso ? ' min="1"' : '');
   return `${st.vistaHoja === 'mano' ? '' : `<div class="vistaHoja" id="vistaHoja">${svgHoja(h)}</div>`}
-    ${seccion('eHoja', 'Tamaño de la hoja', `<div class="chipsHoja">${PAPELES.map((x, k) => `<button data-papel="${k}" class="${x.ancho === h.ancho && x.alto === h.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
+    ${seccion('eHoja', 'Tamaño de la hoja', `${mosaico('data-papel', PAPELES.map((x, k) => ({ v: k, n: x.n, ico: icoPapel(x.ancho, x.alto) })), PAPELES.findIndex((x) => x.ancho === h.ancho && x.alto === h.alto))}
     <div class="fila">${campoNum('Ancho (mm)', 'data-ha="ancho"', h.ancho)}${campoNum('Alto (mm)', 'data-ha="alto"', h.alto)}</div>`)}
     ${seccion('eEtq', 'Medidas de las etiquetas (mm)', `${h.zonas.map((z, k) => `<div class="grupo ${z === za && varias ? 'sel' : ''}" style="border-left-color:${ZC[k % ZC.length]}" data-grupo="${z.id}">
       ${varias ? `<div class="cabGrupo"><b>Tamaño ${k + 1}</b><span>${z.cols * z.filas} etiqueta${z.cols * z.filas === 1 ? '' : 's'}</span><button class="mini peligro" data-quitar-zona="${z.id}">Quitar</button></div>` : ''}
@@ -909,7 +938,7 @@ function pintarImpHoja() {
 }
 function derImpHoja() {
   const i = st.imp, f = i.fondo;
-  return `${seccion('iHoja', 'Tamaño de la hoja', `<div class="chipsHoja">${HOJAS.map((h, k) => `<button data-hoja="${k}" class="${h.ancho === i.hoja.ancho && h.alto === i.hoja.alto ? 'activa' : ''}">${h.n}</button>`).join('')}</div>
+  return `${seccion('iHoja', 'Tamaño de la hoja', `${mosaico('data-hoja', HOJAS.map((h, k) => ({ v: k, n: h.n, ico: icoPapel(h.ancho, h.alto) })), HOJAS.findIndex((h) => h.ancho === i.hoja.ancho && h.alto === i.hoja.alto))}
     <div class="fila">${campoNum('Ancho (mm)', 'data-ih="ancho"', i.hoja.ancho)}${campoNum('Alto (mm)', 'data-ih="alto"', i.hoja.alto)}</div>`)}
     ${esTauri ? seccion('iEsc', 'Escáner', `<div class="fila"><label class="c"><span>Aparato</span><select id="selEscaner"><option value="">Buscando…</option></select></label>
       <label class="c"><span>Calidad</span><select id="selPpp"><option value="150">Normal</option><option value="200" selected>Buena</option><option value="300">Alta</option></select></label></div>`) : ''}
@@ -1188,20 +1217,20 @@ function derFotoFotos() {
     `<div class="botones"><button id="btnAddFoto" class="principal">+ Añadir fotos</button>${f.fotos.length ? '<button id="fVaciar" class="peligro">Quitar todas</button>' : ''}</div>
     <div class="fotoLista">${listaFotos || '<p class="nota">Aún no has añadido fotos.</p>'}</div>`)
   + seccion('fPapel', 'Papel',
-    `<div class="chipsHoja">${papeles.map((x) => `<button data-fpapel="${x.a}x${x.al}" class="${x.a === f.hoja.ancho && x.al === f.hoja.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
+    `${mosaico('data-fpapel', papeles.map((x) => ({ v: `${x.a}x${x.al}`, n: x.n, ico: icoPapel(x.a, x.al) })), `${f.hoja.ancho}x${f.hoja.alto}`)}
     <div class="fila">${campoNum('Ancho (mm)', 'data-fh="ancho"', f.hoja.ancho)}${campoNum('Alto (mm)', 'data-fh="alto"', f.hoja.alto)}</div>`)
   + seccion('fDisp', 'Cómo se colocan',
-    `${seg('data-fdisp', [['collage', 'Llenar la hoja'], ['tam', 'Tamaño exacto']], f.disp)}
-    ${col ? `<div class="chipsHoja">${LAYOUTS.map((x) => `<button data-flay="${x.c}x${x.f}" class="${x.c === f.collage.cols && x.f === f.collage.filas ? 'activa' : ''}">${x.n} ${x.n === '1' ? 'foto' : 'fotos'}</button>`).join('')}</div>
+    `${mosaico('data-fdisp', [{ v: 'collage', n: 'Llenar la hoja', ico: icoRejilla(30, 42, 2, 2, 0.8) }, { v: 'tam', n: 'Tamaño exacto', ico: icoRejilla(30, 42, 2, 2, 4) }], f.disp, 'dos')}
+    ${col ? `${mosaico('data-flay', LAYOUTS.map((x) => ({ v: `${x.c}x${x.f}`, n: `${x.n} ${x.n === '1' ? 'foto' : 'fotos'}`, ico: icoRejilla(f.hoja.ancho, f.hoja.alto, x.c, x.f) })), `${f.collage.cols}x${f.collage.filas}`)}
     <div class="fila">${campoNum('Columnas', 'data-fcol="c" min="1"', f.collage.cols, 1)}${campoNum('Filas', 'data-fcol="f" min="1"', f.collage.filas, 1)}</div>
     <p class="nota">Las fotos ocupan toda la hoja. Entran <b>${rej.porHoja}</b> por hoja.</p>`
-    : `<div class="chipsHoja">${FOTOS_TAM.map((x, k) => `<button data-ftam="${k}" class="${(x.w === f.foto.w && x.h === f.foto.h) || (x.w === f.foto.h && x.h === f.foto.w) ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
+    : `${mosaico('data-ftam', FOTOS_TAM.map((x, k) => ({ v: k, n: x.n, ico: icoFotoTam(x.w, x.h) })), FOTOS_TAM.findIndex((x) => (x.w === f.foto.w && x.h === f.foto.h) || (x.w === f.foto.h && x.h === f.foto.w)))}
     <div class="fila">${campoNum('Ancho (mm)', 'data-ff="w"', f.foto.w)}${campoNum('Alto (mm)', 'data-ff="h"', f.foto.h)}</div>
     ${seg('data-forient', [['v', 'Vertical'], ['h', 'Horizontal']], vertical ? 'v' : 'h')}
     <p class="nota">Cada foto sale a esa medida para recortarla. Entran <b>${rej.porHoja}</b> por hoja (${rej.cols} × ${rej.filas}).</p>
     <label class="marca2"><input type="checkbox" data-k="guias" ${f.guias ? 'checked' : ''}><span>Líneas de corte entre fotos</span></label>`}`)
   + seccion('fEnc', 'Encuadre',
-    `${seg('data-fmodo', [['cover', 'Rellenar (recorta)'], ['contain', 'Foto entera']], f.modo)}
+    `${mosaico('data-fmodo', [{ v: 'cover', n: 'Rellenar', t: 'Rellena el hueco (recorta lo que sobra)', ico: icoEncuadre('cover') }, { v: 'contain', n: 'Foto entera', ico: icoEncuadre('contain') }], f.modo, 'dos')}
     <p class="nota">${f.modo === 'cover' ? 'Arrastra cada foto en la hoja para elegir qué parte se ve, o pulsa «Editar».' : 'Se ve la foto completa; puede quedar franja blanca.'}</p>`)
   + seccion('fMas', 'Márgenes y marco blanco',
     `<div class="fila">${campoNum('Separación entre fotos', 'data-gap', f.gap)}${campoNum('Margen de la hoja', 'data-margen', f.margen)}</div>
@@ -1216,7 +1245,7 @@ function derFotoImprimir() {
   const f = st.foto, n = itemsFoto(f).length, h = hojasFoto(f), pags = paginarFoto(f);
   return `<h3>Resumen</h3><p style="font-size:17px;margin:4px 0"><b>${n}</b> foto${n === 1 ? '' : 's'} en <b>${h}</b> hoja${h === 1 ? '' : 's'}</p>
     ${pags.length > 1 ? `<div class="botones" style="align-items:center"><button class="mini" id="pagAnt">◀</button><span>Hoja ${st.pag + 1} de ${pags.length}</span><button class="mini" id="pagSig">▶</button></div>` : ''}
-    <div class="pista"><b>☝</b><span>Pon en la impresora papel de <strong>${fmt(f.hoja.ancho)} × ${fmt(f.hoja.alto)} mm</strong>${f.margen === 0 && f.gap === 0 ? '. Si tu impresora lo permite, elige «Sin bordes» en sus ajustes' : ''}.</span></div>
+    <div class="pista"><b>☝</b><span>Pon en la impresora papel de <strong>${fmt(f.hoja.ancho)} × ${fmt(f.hoja.alto)} mm</strong>. Al pulsar Imprimir… eliges <strong>con o sin bordes</strong> y la calidad.</span></div>
     ${pistaImprimir}`;
 }
 async function girarFoto(i) {
@@ -1380,13 +1409,13 @@ function derPosterImagen() {
 function derPosterMontaje() {
   const ps = st.poster, g = posterGrid(ps), porFolios = ps.modo === 'folios';
   const papeles = [{ n: 'A4', a: 210, al: 297 }, { n: 'A4 horizontal', a: 297, al: 210 }, { n: 'A3', a: 297, al: 420 }, { n: 'Carta', a: 216, al: 279 }];
-  return seccion('pFolio', 'Folio', `<div class="chipsHoja">${papeles.map((x) => `<button data-ppapel="${x.a}x${x.al}" class="${x.a === ps.hoja.ancho && x.al === ps.hoja.alto ? 'activa' : ''}">${x.n}</button>`).join('')}</div>`)
+  return seccion('pFolio', 'Folio', mosaico('data-ppapel', papeles.map((x) => ({ v: `${x.a}x${x.al}`, n: x.n, ico: icoPapel(x.a, x.al) })), `${ps.hoja.ancho}x${ps.hoja.alto}`))
   + seccion('pTam', 'Tamaño del póster', `${seg('data-pmodo', [['folios', 'Por nº de folios'], ['tamaño', 'Por medida final']], porFolios ? 'folios' : 'tamaño')}
-    ${porFolios ? `<div class="chipsHoja">${POSTER_FOLIOS.map((x) => `<button data-play="${x.c}x${x.f}" class="${x.c === ps.cols && x.f === ps.filas ? 'activa' : ''}">${x.n}</button>`).join('')}</div>
+    ${porFolios ? `${mosaico('data-play', POSTER_FOLIOS.map((x) => ({ v: `${x.c}x${x.f}`, n: `${x.c * x.f} · ${x.c}×${x.f}`, t: `${x.c * x.f} folios (${x.c} de ancho × ${x.f} de alto)`, ico: icoPoster(ps.hoja.ancho, ps.hoja.alto, x.c, x.f) })), `${ps.cols}x${ps.filas}`)}
     <div class="fila">${campoNum('Columnas', 'data-pcol="c" min="1"', ps.cols, 1)}${campoNum('Filas', 'data-pcol="f" min="1"', ps.filas, 1)}</div>`
     : `<div class="fila una"><label class="c"><span>Ancho final del póster (cm)</span><input type="number" step="1" min="10" data-panchoobj value="${ps.anchoObj}"></label></div>`}
     <p class="nota"><b>${g.cols * g.filas}</b> folios (${g.cols} × ${g.filas}) · tamaño final <b>${Math.round(g.TW / 10)} × ${Math.round(g.TH / 10)} cm</b>.</p>`)
-  + seccion('pImg', 'Encuadre', seg('data-pajuste', [['cover', 'Rellenar (recorta)'], ['contain', 'Imagen entera']], ps.ajuste))
+  + seccion('pImg', 'Encuadre', mosaico('data-pajuste', [{ v: 'cover', n: 'Rellenar', t: 'Rellena el póster (recorta lo que sobra)', ico: icoEncuadre('cover', 42, 30) }, { v: 'contain', n: 'Imagen entera', ico: icoEncuadre('contain', 30, 42) }], ps.ajuste, 'dos'))
   + seccion('pPegar', 'Para pegar', `<label class="c"><span>Solape entre folios: ${fmt(ps.solape)} mm</span><input type="range" min="0" max="25" step="1" data-psolape value="${ps.solape}"></label>
     <label class="marca2"><input type="checkbox" data-pmarcas ${ps.marcas ? 'checked' : ''}><span>Marcas de corte y número de folio</span></label>
     <p class="nota">El solape es el trozo repetido que queda debajo del folio de al lado al pegar.</p>`);
@@ -1875,6 +1904,17 @@ async function generarPdfPoster(opt) {
   for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', q), 'JPEG', num(ps.ajusteX, 0), num(ps.ajusteY, 0), ps.hoja.ancho, ps.hoja.alto); }
   return { b64: doc.output('datauristring').split(',')[1], ancho: ps.hoja.ancho, alto: ps.hoja.alto, ajustes: sumatraPaper(ps.hoja.ancho, ps.hoja.alto) };
 }
+/* Ajustes de la impresora guardados por Escaneator (sin bordes / con bordes / póster), por impresora. */
+const K_PERFILES = 'escaneator.perfilesImpresora', K_BORDES = 'escaneator.bordes';
+function leerPerfiles() { try { return JSON.parse(localStorage.getItem(K_PERFILES) || '{}'); } catch (e) { return {}; } }
+const modoPerfil = () => (st.pantalla === 'poster' ? 'poster' : st.bordes);
+function perfilDe(imp, modo) { const p = leerPerfiles()[imp || '_pred']; return (p && p[modo]) || ''; }
+function guardarPerfil(imp, modo, b64) {
+  const p = leerPerfiles(), k = imp || '_pred'; p[k] = p[k] || {};
+  if (b64) p[k][modo] = b64; else delete p[k][modo];
+  try { localStorage.setItem(K_PERFILES, JSON.stringify(p)); } catch (e) { /* sin espacio: se pedirá otra vez */ }
+}
+try { const b = localStorage.getItem(K_BORDES); if (b === 'sin' || b === 'con') st.bordes = b; } catch (e) { /* nada */ }
 const OPC_CALIDAD = { normal: { dpi: 200, fmt: 'JPEG', q: 0.92 }, alta: { dpi: 300, fmt: 'JPEG', q: 0.96 }, maxima: { dpi: 300, fmt: 'PNG', q: 1 } };
 async function imprimirDirecto() {
   const av = aviso('Preparando la impresión…', false, 120000);
@@ -1883,8 +1923,12 @@ async function imprimirDirecto() {
     const gen = st.pantalla === 'poster' ? await generarPdfPoster(opt) : await generarPdfFoto(opt);
     if (!gen) return;
     if (!esTauri) { const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + gen.b64; a.download = (actual().nombre || 'escaneator') + '.pdf'; a.click(); aviso('PDF guardado con el tamaño exacto.'); return; }
-    let ajustes = gen.ajustes; const cop = Math.max(1, st.copiasImp | 0); if (cop > 1) ajustes += ',' + cop + 'x';
-    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes });
+    const perfil = perfilDe(st.impresora, modoPerfil());
+    // Con ajustes guardados, el papel lo pone el perfil; «con bordes» encoge la hoja al área que la impresora sí pinta.
+    let ajustes = perfil ? 'noscale' : gen.ajustes;
+    if (st.pantalla === 'foto' && st.bordes === 'con') ajustes = ajustes.replace('noscale', 'fit');
+    const cop = Math.max(1, st.copiasImp | 0); if (cop > 1) ajustes += ',' + cop + 'x';
+    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes, perfil });
     aviso(r === 'abierto' ? 'Abierto en el visor de PDF. Pulsa Imprimir ahí y elige el papel.' : 'Enviado a la impresora.', false, 6000);
   } catch (e) { aviso('No se pudo imprimir: ' + (e.message || e), true, 8000); } finally { av.remove(); }
 }
@@ -1897,6 +1941,12 @@ function resumenImprimir() {
   if (p === 'poster') { const g = posterGrid(o); return `${g.cols * g.filas} folios · póster de ${Math.round(g.TW / 10)} × ${Math.round(g.TH / 10)} cm`; }
   const n = o.campos.filter((c) => c.texto.trim()).length; return `${n} texto${n === 1 ? '' : 's'} sobre el impreso`;
 }
+function estadoPerfil(p) {
+  const hay = perfilDe(st.impresora, modoPerfil());
+  if (hay) return `<p class="nota ok">✓ Usará los ajustes que guardaste para esta impresora${p === 'foto' ? (st.bordes === 'sin' ? ' (sin bordes)' : ' (con borde)') : ''}. <button id="vOlvidar" class="enlace" type="button">Olvidarlos</button></p>`;
+  if (p === 'foto' && st.bordes === 'sin') return `<div class="pista"><b>☝</b><span>Para que salga <strong>sin bordes</strong>, tu impresora tiene que tenerlo activado. Pulsa <strong>Configurar…</strong>, marca <strong>«Impresión sin bordes»</strong>, elige el tamaño (${fmt(st.foto.hoja.ancho / 10)} × ${fmt(st.foto.hoja.alto / 10)} cm) y el papel fotográfico, y Aceptar. Escaneator lo recordará para esta impresora.</span></div>`;
+  return `<p class="nota">Con <strong>Configurar…</strong> eliges en tu impresora el tipo de papel y la calidad; Escaneator lo recuerda para la próxima vez.</p>`;
+}
 function ventanaImprimir() {
   finEdicion();
   const p = st.pantalla, o = actual(), pdf = p === 'foto' || p === 'poster', lista = st.impresoras || [];
@@ -1905,10 +1955,11 @@ function ventanaImprimir() {
   if (pdf) cargarImpresoras();
   const d = dialogo(`<h2>Imprimir</h2>
     <p class="impResumen">${resumenImprimir()} · papel <b>${fmt(o.hoja.ancho)} × ${fmt(o.hoja.alto)} mm</b></p>
+    ${p === 'foto' ? `<div class="impBloque"><span class="c">Bordes</span>${mosaico('data-bordes', [{ v: 'sin', n: 'Sin bordes', t: 'La foto llega hasta el filo del papel', ico: icoBordes('sin', o.hoja.ancho, o.hoja.alto) }, { v: 'con', n: 'Con borde blanco', t: 'Deja un borde blanco alrededor', ico: icoBordes('con', o.hoja.ancho, o.hoja.alto) }], st.bordes, 'dos grande')}</div>` : ''}
     ${pdf && esTauri ? `<div class="impBloque"><span class="c">Impresora</span>
       <div class="impFila">${lista.length ? `<select id="vImpresora">${lista.map((n) => `<option ${n === st.impresora ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : '<span class="nota">La predeterminada de Windows</span>'}
-      <button id="vPrefs" type="button">Papel y calidad…</button></div>
-      <p class="nota">«Papel y calidad…» abre los ajustes de tu impresora. Para fotos elige <b>papel fotográfico</b> y calidad <b>alta</b>: es lo que más mejora el color.</p></div>` : ''}
+      <button id="vPrefs" type="button">${perfilDe(st.impresora, modoPerfil()) ? 'Cambiar ajustes…' : 'Configurar…'}</button></div>
+      <div id="vEstadoPerfil">${estadoPerfil(p)}</div></div>` : ''}
     ${pdf ? `<div class="impBloque"><span class="c">Resolución</span>${seg('data-cal', [['normal', 'Normal'], ['alta', 'Alta'], ['maxima', 'Máxima']], st.calidad)}
       <p class="nota" id="vTxtCal">${TXT_CALIDAD[st.calidad]}</p></div>
       <div class="impBloque"><label class="c"><span>Copias</span><input type="number" min="1" max="99" id="vCopias" value="${st.copiasImp}" style="width:90px"></label></div>`
@@ -1925,16 +1976,34 @@ function ventanaImprimir() {
   d.onclick = async (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.cal) { st.calidad = b.dataset.cal; d.querySelectorAll('[data-cal]').forEach((x) => x.classList.toggle('activa', x.dataset.cal === st.calidad)); const t = $('#vTxtCal', d); if (t) t.textContent = TXT_CALIDAD[st.calidad]; return; }
+    if (b.dataset.bordes) {
+      st.bordes = b.dataset.bordes; try { localStorage.setItem(K_BORDES, st.bordes); } catch (e) { /* nada */ }
+      d.querySelectorAll('[data-bordes]').forEach((x) => x.classList.toggle('activa', x.dataset.bordes === st.bordes));
+      const bp = $('#vPrefs', d); if (bp) bp.textContent = perfilDe(st.impresora, modoPerfil()) ? 'Cambiar ajustes…' : 'Configurar…';
+      const ep = $('#vEstadoPerfil', d); if (ep) ep.innerHTML = estadoPerfil(p);
+      return;
+    }
+    if (b.id === 'vOlvidar') { guardarPerfil(st.impresora, modoPerfil(), ''); recoger(); ventanaImprimir(); return; }
     if (b.id === 'vPrefs') {
       recoger(); d.close();
-      try { const nombre = await invoke('preferencias_impresora', { impresora: st.impresora || '' }); if (nombre && !st.impresora) st.impresora = nombre; }
-      catch (e) { aviso('No se pudo abrir la ventana de la impresora: ' + (e.message || e), true, 8000); }
+      const av = aviso('Elige en la ventana de tu impresora y pulsa Aceptar.', false, 600000);
+      try {
+        const b64 = await invoke('configurar_impresora', { impresora: st.impresora || '', base: perfilDe(st.impresora, modoPerfil()) });
+        if (b64) { guardarPerfil(st.impresora, modoPerfil(), b64); aviso('Ajustes de la impresora guardados.'); }
+      } catch (e) { aviso('No se pudo abrir la ventana de la impresora: ' + (e.message || e), true, 8000); }
+      finally { av.remove(); }
       ventanaImprimir(); return;
     }
     const r = b.dataset.r; if (!r) return;
     if (r === 'print') recoger();
     d.close();
     if (r === 'print') { if (pdf) imprimirDirecto(); else imprimir(); }
+  };
+  d.onchange = (ev) => {
+    if (ev.target.id !== 'vImpresora') return;
+    st.impresora = ev.target.value;
+    const bp = $('#vPrefs', d); if (bp) bp.textContent = perfilDe(st.impresora, modoPerfil()) ? 'Cambiar ajustes…' : 'Configurar…';
+    const ep = $('#vEstadoPerfil', d); if (ep) ep.innerHTML = estadoPerfil(p);
   };
   d.oncancel = () => d.close();
 }

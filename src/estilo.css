@@ -315,3 +315,25 @@ dialog .pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16
 .impFila select { flex: 1; min-width: 0; }
 .impFila button { white-space: nowrap; }
 dialog .seg { margin-bottom: 6px; }
+
+/* ---------- Miniaturas (0.9.6) ---------- */
+.mosaico { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.mosaico.dos { grid-template-columns: repeat(2, 1fr); }
+.tesela {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+  padding: 7px 3px 8px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--borde);
+  font-size: 11.5px; line-height: 1.2; color: var(--suave); text-align: center; min-width: 0;
+  transition: border-color .12s, background .12s, color .12s;
+}
+.tesela svg { width: 46px; height: 46px; flex: none; }
+.tesela span { overflow-wrap: anywhere; }
+.tesela:hover { border-color: #4a5260; color: var(--texto); }
+.tesela.activa { border-color: var(--acento); color: var(--texto); background: rgba(255, 138, 61, .10); box-shadow: inset 0 0 0 1px var(--acento); }
+.mosaico.grande .tesela { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 12px; font-size: 13.5px; text-align: left; }
+.mosaico.grande .tesela svg { width: 56px; height: 56px; }
+.iPapel { fill: #f4f1ea; stroke: #8b939e; stroke-width: .8; }
+.tesela.activa .iPapel { stroke: var(--acento); stroke-width: 1.2; }
+.iBorde { stroke: rgba(0,0,0,.25); stroke-width: .6; }
+.iCorte { stroke: #fff; stroke-width: .9; stroke-dasharray: 2 1.5; }
+.nota.ok { color: #7fd39a; }
+button.enlace { background: none; border: none; padding: 0; color: var(--acento2); text-decoration: underline; font-size: inherit; cursor: pointer; }
