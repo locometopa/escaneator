@@ -108,7 +108,7 @@ function nuevoPoster() {
 function nuevoFoto() {
   return { tipo: 'fotos', nombre: '', hoja: { ancho: 102, alto: 152 }, disp: 'collage', collage: { cols: 1, filas: 1 }, foto: { w: 102, h: 152 }, gap: 0, margen: 0, modo: 'cover', marco: { arriba: 0, abajo: 0, izq: 0, der: 0 }, guias: false, fotos: [], ajusteX: 0, ajusteY: 0 };
 }
-const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null, poster: nuevoPoster(), impresoras: null, impresora: '', imprimirDir: false };
+const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null, poster: nuevoPoster(), impresoras: null, impresora: '', imprimirDir: false, calidad: 'alta', copiasImp: 1 };
 const actual = () => (st.pantalla === 'imp' ? st.imp : st.pantalla === 'foto' ? st.foto : st.pantalla === 'poster' ? st.poster : st.etq);
 const zonaAct = () => { const zs = st.etq.hoja.zonas; return zs.find((z) => z.id === st.zona) || zs[0]; };
 const cont = () => (st.pantalla === 'imp' ? st.imp : zonaAct()); // quién tiene los textos que se están editando
@@ -1220,9 +1220,7 @@ function derFotoImprimir() {
     ${pags.length > 1 ? `<div class="botones" style="align-items:center"><button class="mini" id="pagAnt">◀</button><span>Hoja ${st.pag + 1} de ${pags.length}</span><button class="mini" id="pagSig">▶</button></div>` : ''}
     <div class="pista"><b>☝</b><span>En la impresora elige papel de <b>${fmt(f.hoja.ancho)} × ${fmt(f.hoja.alto)} mm</b>${f.margen === 0 && f.gap === 0 ? ' y «Sin bordes» si puede' : ''}. El programa ya le dice ese tamaño.</span></div>
     ${ajusteHTML(f)}
-    <button class="principal enorme" id="imprimir">Imprimir</button>
-    <p class="nota">En la ventana de impresión: márgenes «Ninguno» y escala 100 %. Así no salen huecos blancos a los lados.</p>
-    ${bloqueImprimirDirecto()}`;
+    <button class="principal enorme" id="abrirImprimir">Imprimir…</button>`;
 }
 async function girarFoto(i) {
   const pp = st.foto.fotos[i]; if (!pp) return;
@@ -1300,7 +1298,7 @@ $('#ficheroFoto').addEventListener('change', async (ev) => {
   const a = aviso('Cargando fotos…', false, 60000);
   try {
     for (const file of files) {
-      const img = await reducirImagen(await leerDataURL(file), 2400, 'image/jpeg');
+      const img = await reducirImagen(await leerDataURL(file), 3200, 'image/jpeg');
       st.foto.fotos.push({ id: uid(), src: img.src, original: img.src, pxA: img.ancho, pxH: img.alto, copias: 1, aj: AJ0() });
     }
     pintar(); guardarSesion();
@@ -1409,9 +1407,8 @@ function derPosterImprimir() {
     <p class="nota">Cada folio lleva su número <b>F·C</b> (fila · columna) para que sepas el orden al pegar.</p>
     <div class="pista"><b>☝</b><span>En la impresora elige <b>${fmt(ps.hoja.ancho)} × ${fmt(ps.hoja.alto)} mm</b> y escala <b>100 %</b> (nada de «ajustar a la página»).</span></div>
     ${ajusteHTML(ps)}
-    <button class="principal enorme" id="imprimir">Imprimir los ${total} folios</button>
     <p class="nota">Recorta por la línea de puntos del lado que se solapa y pega ese folio encima del siguiente.</p>
-    ${bloqueImprimirDirecto()}`;
+    <button class="principal enorme" id="abrirImprimir">Imprimir los ${total} folios…</button>`;
 }
 async function girarPoster() {
   const ps = st.poster; if (!ps.img) return;
@@ -1708,7 +1705,7 @@ async function reducirImagen(src, maximo, tipo = 'image/jpeg', giro = 0) {
   if (tipo === 'image/jpeg') { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); }
   if (giro) { g.translate(cv.width, 0); g.rotate(Math.PI / 2); }
   g.drawImage(i, 0, 0, w, h);
-  return { src: cv.toDataURL(tipo, 0.85), ancho: giro ? alto : ancho, alto: giro ? ancho : alto };
+  return { src: cv.toDataURL(tipo, 0.9), ancho: giro ? alto : ancho, alto: giro ? ancho : alto };
 }
 $('#ficheroImagen').addEventListener('change', async (ev) => {
   const f = ev.target.files[0]; ev.target.value = '';
@@ -1874,37 +1871,66 @@ function canvasPosterTile(ps, g, c, r, img, k) {
   }
   return cv;
 }
-async function generarPdfFoto() {
+async function generarPdfFoto(opt) {
   const f = st.foto, items = itemsFoto(f); if (!items.length) { aviso('Añade alguna foto.', true); return null; }
-  const rej = rejillaFoto(f), pags = paginarFoto(f).filter((pg) => pg.length), k = 200 / 25.4;
+  const rej = rejillaFoto(f), pags = paginarFoto(f).filter((pg) => pg.length), k = opt.dpi / 25.4;
+  const tipo = opt.fmt === 'PNG' ? 'image/png' : 'image/jpeg', fmt = opt.fmt === 'PNG' ? 'PNG' : 'JPEG';
   const srcs = [...new Set(items.map((x) => x.src))], imgs = {};
   await Promise.all(srcs.map(async (sr) => { imgs[sr] = await cargarImg(sr); }));
   const { jsPDF } = window.jspdf, orient = f.hoja.ancho >= f.hoja.alto ? 'landscape' : 'portrait';
-  const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [f.hoja.ancho, f.hoja.alto] });
-  pags.forEach((pg, pi) => { if (pi > 0) doc.addPage([f.hoja.ancho, f.hoja.alto], orient); doc.addImage(canvasFotoPagina(f, pg, rej, imgs, k).toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, f.hoja.ancho, f.hoja.alto); });
+  const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [f.hoja.ancho, f.hoja.alto], compress: true });
+  pags.forEach((pg, pi) => { if (pi > 0) doc.addPage([f.hoja.ancho, f.hoja.alto], orient); doc.addImage(canvasFotoPagina(f, pg, rej, imgs, k).toDataURL(tipo, opt.q), fmt, 0, 0, f.hoja.ancho, f.hoja.alto); });
   return { b64: doc.output('datauristring').split(',')[1], ancho: f.hoja.ancho, alto: f.hoja.alto, ajustes: sumatraPaper(f.hoja.ancho, f.hoja.alto) };
 }
-async function generarPdfPoster() {
+async function generarPdfPoster(opt) {
   const ps = st.poster; if (!ps.img) { aviso('Añade una imagen.', true); return null; }
-  const g = posterGrid(ps), img = await cargarImg(ps.img.src), k = 200 / 25.4;
+  const g = posterGrid(ps), img = await cargarImg(ps.img.src), k = opt.dpi / 25.4;
+  const q = opt.fmt === 'PNG' ? 0.97 : opt.q; // en pósters grandes, el PNG daría archivos enormes
   const { jsPDF } = window.jspdf, orient = ps.hoja.ancho >= ps.hoja.alto ? 'landscape' : 'portrait';
-  const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [ps.hoja.ancho, ps.hoja.alto] });
+  const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [ps.hoja.ancho, ps.hoja.alto], compress: true });
   let primero = true;
-  for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, ps.hoja.ancho, ps.hoja.alto); }
+  for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', q), 'JPEG', 0, 0, ps.hoja.ancho, ps.hoja.alto); }
   return { b64: doc.output('datauristring').split(',')[1], ancho: ps.hoja.ancho, alto: ps.hoja.alto, ajustes: sumatraPaper(ps.hoja.ancho, ps.hoja.alto) };
 }
+const OPC_CALIDAD = { normal: { dpi: 200, fmt: 'JPEG', q: 0.92 }, alta: { dpi: 300, fmt: 'JPEG', q: 0.96 }, maxima: { dpi: 300, fmt: 'PNG', q: 1 } };
 async function imprimirDirecto() {
-  const av = aviso('Preparando…', false, 60000);
+  const av = aviso('Preparando la impresión…', false, 120000);
   try {
-    const gen = st.pantalla === 'poster' ? await generarPdfPoster() : await generarPdfFoto();
+    const opt = OPC_CALIDAD[st.calidad] || OPC_CALIDAD.alta;
+    const gen = st.pantalla === 'poster' ? await generarPdfPoster(opt) : await generarPdfFoto(opt);
     if (!gen) return;
     if (!esTauri) { const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + gen.b64; a.download = (actual().nombre || 'escaneator') + '.pdf'; a.click(); aviso('PDF guardado con el tamaño exacto.'); return; }
-    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes: gen.ajustes });
+    let ajustes = gen.ajustes; const cop = Math.max(1, st.copiasImp | 0); if (cop > 1) ajustes += ',' + cop + 'x';
+    const r = await invoke('imprimir_pdf', { datos: gen.b64, impresora: st.impresora || '', ajustes });
     aviso(r === 'abierto' ? 'Abierto en el visor de PDF para imprimir.' : 'Enviado a la impresora con el tamaño ya puesto.');
   } catch (e) { aviso('No se pudo imprimir: ' + (e.message || e), true, 8000); } finally { av.remove(); }
 }
-$('#der').addEventListener('click', (ev) => { if (ev.target.id === 'imprimirDir') imprimirDirecto(); });
-$('#der').addEventListener('change', (ev) => { if (ev.target.id === 'selImpresora') st.impresora = ev.target.value; });
+const TXT_CALIDAD = { normal: 'Rápida, para el día a día.', alta: '300 ppp, más nítida. Recomendada para fotos.', maxima: 'Sin compresión, la mejor; tarda algo más.' };
+/* Ventana propia de impresión: una sola, con impresora, calidad y copias. */
+function ventanaImprimir() {
+  const o = actual(), poster = st.pantalla === 'poster', lista = st.impresoras || [];
+  const d = dialogo(`<h2>Imprimir ${poster ? 'el póster' : 'las fotos'}</h2>
+    ${esTauri && lista.length ? `<label class="c"><span>Impresora</span><select id="vImpresora">${lista.map((n) => `<option ${n === st.impresora ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
+    <div style="margin:12px 0"><span class="c" style="display:block;margin-bottom:6px">Calidad</span>
+      <div class="botones">${['normal', 'alta', 'maxima'].map((q) => `<button data-cal="${q}" class="${st.calidad === q ? 'activa' : ''}">${q === 'normal' ? 'Normal' : q === 'alta' ? 'Alta' : 'Máxima'}</button>`).join('')}</div>
+      <p class="nota" id="vTxtCal">${TXT_CALIDAD[st.calidad]}</p></div>
+    <label class="c"><span>Copias</span><input type="number" min="1" max="99" id="vCopias" value="${st.copiasImp}" style="width:90px"></label>
+    <p class="nota">Papel ${fmt(o.hoja.ancho)} × ${fmt(o.hoja.alto)} mm. ${esTauri ? 'Sale directo, sin volver a elegir el papel.' : 'En esta vista de prueba se guarda como PDF.'}</p>
+    <p class="nota">Para que el color y la nitidez salgan bien, en las <b>preferencias de la impresora</b> elige el tipo de papel correcto (papel fotográfico) y el modo Alta/Foto. El color en papel nunca es idéntico al de la pantalla.</p>
+    <div class="pie">${esTauri ? '<button data-r="win">Diálogo de Windows</button>' : ''}<button data-r="cancel">Cancelar</button><button class="principal" data-r="print">Imprimir</button></div>`);
+  d.onclick = (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.cal) { st.calidad = b.dataset.cal; d.querySelectorAll('[data-cal]').forEach((x) => x.classList.toggle('activa', x.dataset.cal === st.calidad)); const t = $('#vTxtCal', d); if (t) t.textContent = TXT_CALIDAD[st.calidad]; return; }
+    const r = b.dataset.r; if (!r) return;
+    st.copiasImp = Math.max(1, Math.min(99, Math.round(num($('#vCopias', d).value, 1))));
+    const imp = $('#vImpresora', d); if (imp) st.impresora = imp.value;
+    d.close();
+    if (r === 'print') imprimirDirecto();
+    else if (r === 'win') imprimir();
+  };
+  d.oncancel = () => d.close();
+}
+$('#der').addEventListener('click', (ev) => { if (ev.target.id === 'abrirImprimir') ventanaImprimir(); });
 
 async function imprimir() {
   finEdicion(); st.sel = null;
