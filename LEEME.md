@@ -3,7 +3,7 @@
 Programa para imprimir **etiquetas** y para **rellenar impresos o folletos ya impresos**: se escanea la hoja,
 se escribe encima en pantalla y al imprimir solo sale lo escrito, colocado en su sitio sobre el original.
 
-Versión 1.0.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
+Versión 1.1.0 · Hecho con **Tauri 2** (Rust por dentro, interfaz web por fuera).
 
 ## Cómo se maneja
 

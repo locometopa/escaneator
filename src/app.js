@@ -16,21 +16,33 @@ const invoke = esTauri ? window.__TAURI__.core.invoke : null;
 const ZC = ['#ff8a3d', '#3da9ff', '#3fbf7f', '#c86bd6', '#d9b310', '#ff6b81']; // un color por tamaño de etiqueta
 const zn = (x, y, cols, filas, w, h, sepH = 0, sepV = 0) => ({ x, y, cols, filas, w, h, sepH, sepV });
 const hj = (ancho, alto, mSup, mIzq, cols, filas, w, h, sepH = 0, sepV = 0) => ({ ancho, alto, zonas: [zn(mIzq, mSup, cols, filas, w, h, sepH, sepV)] });
+// Hojas habituales. «c» son los códigos que trae el paquete (Avery, APLI) para encontrarlas escribiéndolos.
 const PLANTILLAS = [
-  { g: 'Folio A4', n: '24 etiquetas', d: '70 × 37 mm', h: hj(210, 297, 0.5, 0, 3, 8, 70, 37) },
-  { g: 'Folio A4', n: '21 etiquetas', d: '70 × 42,3 mm', h: hj(210, 297, 0.45, 0, 3, 7, 70, 42.3) },
-  { g: 'Folio A4', n: '21 etiquetas', d: '63,5 × 38,1 mm', h: hj(210, 297, 15.15, 7.2, 3, 7, 63.5, 38.1, 2.5) },
-  { g: 'Folio A4', n: '14 etiquetas', d: '99,1 × 38,1 mm', h: hj(210, 297, 15.15, 4.65, 2, 7, 99.1, 38.1, 2.5) },
-  { g: 'Folio A4', n: '8 etiquetas', d: '99,1 × 67,7 mm', h: hj(210, 297, 13.1, 4.65, 2, 4, 99.1, 67.7, 2.5) },
-  { g: 'Folio A4', n: '40 etiquetas', d: '52,5 × 29,7 mm', h: hj(210, 297, 0, 0, 4, 10, 52.5, 29.7) },
-  { g: 'Folio A4', n: '65 etiquetas', d: '38,1 × 21,2 mm', h: hj(210, 297, 10.7, 4.75, 5, 13, 38.1, 21.2, 2.5) },
-  { g: 'Folio A4', n: '4 etiquetas', d: '105 × 148,5 mm', h: hj(210, 297, 0, 0, 2, 2, 105, 148.5) },
-  { g: 'Impresora de rollo', n: 'Rollo', d: '62 × 29 mm', h: hj(62, 29, 0, 0, 1, 1, 62, 29) },
-  { g: 'Impresora de rollo', n: 'Rollo', d: '50 × 30 mm', h: hj(50, 30, 0, 0, 1, 1, 50, 30) },
-  { g: 'Impresora de rollo', n: 'Rollo', d: '100 × 50 mm', h: hj(100, 50, 0, 0, 1, 1, 100, 50) },
-  { g: 'Impresora de rollo', n: 'Rollo de envíos', d: '100 × 150 mm', h: hj(100, 150, 0, 0, 1, 1, 100, 150) },
-  { g: 'Hojas con varios tamaños', n: '13 etiquetas', d: '3 tamaños distintos', h: { ancho: 110, alto: 150, zonas: [zn(3, 2, 1, 8, 33, 16, 0, 2.3), zn(39, 2, 1, 3, 66, 28, 0, 5.5), zn(39, 102, 2, 1, 34, 40, 1.5, 0)] } },
+  { g: 'Folio A4', n: '24 etiquetas', d: '70 × 37 mm', c: 'APLI 1273', h: hj(210, 297, 0.5, 0, 3, 8, 70, 37) },
+  { g: 'Folio A4', n: '24 etiquetas', d: '63,5 × 33,9 mm', c: 'Avery L7159 J8159', h: hj(210, 297, 12.9, 7.2, 3, 8, 63.5, 33.9, 2.5) },
+  { g: 'Folio A4', n: '21 etiquetas', d: '70 × 42,3 mm', c: '', h: hj(210, 297, 0.45, 0, 3, 7, 70, 42.3) },
+  { g: 'Folio A4', n: '21 etiquetas', d: '63,5 × 38,1 mm', c: 'Avery L7160 J8160', h: hj(210, 297, 15.15, 7.2, 3, 7, 63.5, 38.1, 2.5) },
+  { g: 'Folio A4', n: '18 etiquetas', d: '63,5 × 46,6 mm', c: 'Avery L7161 J8161', h: hj(210, 297, 8.7, 7.2, 3, 6, 63.5, 46.6, 2.5) },
+  { g: 'Folio A4', n: '16 etiquetas', d: '99,1 × 33,9 mm', c: 'Avery L7162 J8162', h: hj(210, 297, 12.9, 4.65, 2, 8, 99.1, 33.9, 2.5) },
+  { g: 'Folio A4', n: '14 etiquetas', d: '99,1 × 38,1 mm', c: 'Avery L7163 J8163', h: hj(210, 297, 15.15, 4.65, 2, 7, 99.1, 38.1, 2.5) },
+  { g: 'Folio A4', n: '10 etiquetas', d: '99,1 × 57 mm', c: 'Avery L7173 J8173', h: hj(210, 297, 6, 4.65, 2, 5, 99.1, 57, 2.5) },
+  { g: 'Folio A4', n: '8 etiquetas', d: '99,1 × 67,7 mm', c: 'Avery L7165 J8165', h: hj(210, 297, 13.1, 4.65, 2, 4, 99.1, 67.7, 2.5) },
+  { g: 'Folio A4', n: '8 etiquetas', d: '105 × 74 mm', c: 'APLI 1279', h: hj(210, 297, 0.5, 0, 2, 4, 105, 74) },
+  { g: 'Folio A4', n: '6 etiquetas', d: '99,1 × 93,1 mm', c: 'Avery L7166 J8166', h: hj(210, 297, 8.85, 4.65, 2, 3, 99.1, 93.1, 2.5) },
+  { g: 'Folio A4', n: '4 etiquetas', d: '99,1 × 139 mm', c: 'Avery L7169 J8169', h: hj(210, 297, 9.5, 4.65, 2, 2, 99.1, 139, 2.5) },
+  { g: 'Folio A4', n: '4 etiquetas', d: '105 × 148,5 mm', c: '', h: hj(210, 297, 0, 0, 2, 2, 105, 148.5) },
+  { g: 'Folio A4', n: '2 etiquetas', d: '199,6 × 143,5 mm', c: 'Avery L7168 J8168', h: hj(210, 297, 5, 5.2, 1, 2, 199.6, 143.5) },
+  { g: 'Folio A4', n: '1 etiqueta', d: '199,6 × 289,1 mm', c: 'Avery L7167 J8167', h: hj(210, 297, 3.95, 5.2, 1, 1, 199.6, 289.1) },
+  { g: 'Folio A4', n: '40 etiquetas', d: '52,5 × 29,7 mm', c: 'APLI 4719', h: hj(210, 297, 0, 0, 4, 10, 52.5, 29.7) },
+  { g: 'Folio A4', n: '65 etiquetas', d: '38,1 × 21,2 mm', c: 'Avery L7651 J8651 APLI 1283', h: hj(210, 297, 10.7, 4.75, 5, 13, 38.1, 21.2, 2.5) },
+  { g: 'Impresora de rollo', n: 'Rollo', d: '62 × 29 mm', c: 'Brother DK-11209', h: hj(62, 29, 0, 0, 1, 1, 62, 29) },
+  { g: 'Impresora de rollo', n: 'Rollo', d: '50 × 30 mm', c: '', h: hj(50, 30, 0, 0, 1, 1, 50, 30) },
+  { g: 'Impresora de rollo', n: 'Rollo', d: '100 × 50 mm', c: '', h: hj(100, 50, 0, 0, 1, 1, 100, 50) },
+  { g: 'Impresora de rollo', n: 'Rollo de envíos', d: '100 × 150 mm', c: '', h: hj(100, 150, 0, 0, 1, 1, 100, 150) },
+  { g: 'Hojas con varios tamaños', n: '13 etiquetas', d: '3 tamaños distintos', c: '', h: { ancho: 110, alto: 150, zonas: [zn(3, 2, 1, 8, 33, 16, 0, 2.3), zn(39, 2, 1, 3, 66, 28, 0, 5.5), zn(39, 102, 2, 1, 34, 40, 1.5, 0)] } },
 ];
+/* Texto de búsqueda: «70x37», «70 × 37 mm», «L7160» o «apli 1273» se encuentran igual. */
+const normBusca = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/×/g, 'x').replace(/,/g, '.').replace(/mm/g, '').replace(/\s+/g, '');
 // Tamaños de página habituales en impresoras, aparte del personalizado (medidas en mm).
 const PAPELES = [
   { n: 'A4', ancho: 210, alto: 297 }, { n: 'A4 horizontal', ancho: 297, alto: 210 },
@@ -47,7 +59,7 @@ const FOTOS_TAM = [
 const FUENTES = ['Arial', 'Times New Roman', 'Courier New', 'Verdana', 'Georgia', 'Calibri'];
 const COLORES = ['#ffd9a8', '#b8e0ff', '#c9f2c7', '#f6c6ea', '#fff1a8', '#d5ccff', '#ffc9c9', '#bfeee6'];
 const colorCol = (i) => COLORES[i % COLORES.length];
-const PASOS = { etq: ['Hoja', 'Diseño', 'Datos', 'Imprimir'], imp: ['Hoja', 'Rellenar', 'Imprimir'], foto: ['Fotos', 'Colocar', 'Imprimir'], poster: ['Imagen', 'Montaje', 'Imprimir'] };
+const PASOS = { etq: ['Hoja', 'Diseño', 'Datos', 'Imprimir'], imp: ['Hoja', 'Rellenar', 'Imprimir'], foto: ['Diseño', 'Fotos', 'Imprimir'], poster: ['Imagen', 'Montaje', 'Imprimir'] };
 
 /* ---------- Estado ---------- */
 const GEO = ['x', 'y', 'cols', 'filas', 'w', 'h', 'sepH', 'sepV'];
@@ -108,7 +120,7 @@ function nuevoPoster() {
   return { tipo: 'poster', nombre: '', hoja: { ancho: 210, alto: 297 }, img: null, modo: 'folios', cols: 2, filas: 2, anchoObj: 60, ajuste: 'cover', solape: 10, marcas: true, ajusteX: 0, ajusteY: 0 };
 }
 function nuevoFoto() {
-  return { tipo: 'fotos', nombre: '', hoja: { ancho: 102, alto: 152 }, disp: 'collage', collage: { cols: 1, filas: 1 }, foto: { w: 102, h: 152 }, gap: 0, margen: 0, modo: 'cover', marco: { arriba: 0, abajo: 0, izq: 0, der: 0 }, guias: false, fotos: [], ajusteX: 0, ajusteY: 0 };
+  return { tipo: 'fotos', nombre: '', diseno: 's1015', hoja: { ancho: 102, alto: 152 }, disp: 'collage', collage: { cols: 1, filas: 1 }, foto: { w: 102, h: 152 }, libre: null, mm: null, mmHoja: null, gap: 0, margen: 0, modo: 'cover', marco: { arriba: 0, abajo: 0, izq: 0, der: 0 }, guias: false, repetir: false, fecha: false, pie: false, fotos: [], ajusteX: 0, ajusteY: 0 };
 }
 const st = { pantalla: 'inicio', paso: 0, etq: nuevoEtq(), imp: nuevoImp(), sel: null, edit: false, caret: null, zf: 1, z: 1, pag: 0, filaPrev: 0, escaneres: null, guardados: null, zona: null, vistaHoja: 'galeria', foto: nuevoFoto(), fotoSel: null, iaLocal: null, poster: nuevoPoster(), impresoras: null, impresora: '', imprimirDir: false, calidad: 'alta', copiasImp: 1, bordes: 'sin' };
 const actual = () => (st.pantalla === 'imp' ? st.imp : st.pantalla === 'foto' ? st.foto : st.pantalla === 'poster' ? st.poster : st.etq);
@@ -234,7 +246,12 @@ function elFondo(f, opacidad) {
 /* Todas las etiquetas de la hoja, en orden: tamaño a tamaño, de izquierda a derecha y de arriba abajo. */
 function posiciones(h) {
   const out = [];
-  h.zonas.forEach((z) => { for (let f = 0; f < z.filas; f++) for (let c = 0; c < z.cols; c++) out.push({ z, x: z.x + c * (z.w + z.sepH), y: z.y + f * (z.h + z.sepV) }); });
+  const porCol = h.orden === 'columnas'; // como Avery: de arriba abajo, columna a columna
+  h.zonas.forEach((z) => {
+    const pon = (f, c) => out.push({ z, x: z.x + c * (z.w + z.sepH), y: z.y + f * (z.h + z.sepV) });
+    if (porCol) { for (let c = 0; c < z.cols; c++) for (let f = 0; f < z.filas; f++) pon(f, c); }
+    else { for (let f = 0; f < z.filas; f++) for (let c = 0; c < z.cols; c++) pon(f, c); }
+  });
   return out;
 }
 const libresHoja = (e) => Math.max(1, posiciones(e.hoja).filter((p, i) => p.z.activo !== false && !e.usadas[i]).length);
@@ -518,8 +535,8 @@ const TITULOS = {
     ['Imprimir', 'Solo sale lo que has escrito. Pon el impreso original en la bandeja de la impresora.'],
   ],
   foto: [
-    ['Tus fotos', 'Añade las fotos que quieres imprimir y cuántas copias de cada una. Con «Editar» ajustas el encuadre, el color y la luz.'],
-    ['Colócalas en el papel', 'Elige el papel y cómo van las fotos. Arrastra una foto sobre la hoja para elegir qué parte se ve.'],
+    ['Elige un diseño', 'Fotos sueltas, varias en un folio, collages, fotos de carné… Luego puedes cambiar el papel y los márgenes.'],
+    ['Pon tus fotos', 'Se colocan solas en los huecos. Arrástralas desde la bandeja de abajo para cambiarlas de sitio y haz clic en una para editarla.'],
     ['Imprimir', 'Así saldrá cada hoja. Pon en la impresora el papel fotográfico del tamaño elegido.'],
   ],
   poster: [
@@ -528,6 +545,14 @@ const TITULOS = {
     ['Imprimir', 'Imprime todos los folios, recorta por la línea y pégalos siguiendo el número de cada uno.'],
   ],
 };
+function filtrarHojas() {
+  const q = normBusca(st.buscaHoja || ''); let vistos = 0;
+  const grupos = {};
+  document.querySelectorAll('#der .hojaHab').forEach((b) => { const ok = !q || b.dataset.busca.includes(q); b.hidden = !ok; if (ok) { vistos++; grupos[b.dataset.g] = 1; } });
+  document.querySelectorAll('#der .hojasHab h4').forEach((h) => { h.hidden = !grupos[h.dataset.g]; });
+  const sin = $('#sinHoja'); if (sin) sin.hidden = vistos > 0;
+}
+$('#der').addEventListener('input', (ev) => { if (ev.target.id === 'buscaHoja') { st.buscaHoja = ev.target.value; filtrarHojas(); } });
 /* Cabecera del panel: qué se hace en este paso. */
 function cabeceraPaso() {
   let [a, b] = TITULOS[st.pantalla][st.paso];
@@ -537,9 +562,10 @@ function cabeceraPaso() {
 function pintarCentro() {
   const p = st.pantalla, n = st.paso;
   const conPapel = (p === 'etq' && n !== 2) || p === 'imp' || (p === 'foto' && n > 0) || (p === 'poster' && n > 0);
+  pintarTira();
   if (p === 'inicio') pintarInicio();
   else if (p === 'etq') [pintarHojaMano, pintarDiseno, pintarDatos, pintarHoja][n]();
-  else if (p === 'foto') [pintarFotoBandeja, pintarFotoHoja, pintarFotoHoja][n]();
+  else if (p === 'foto') [pintarFotoDisenos, pintarFotoHoja, pintarFotoHoja][n]();
   else if (p === 'poster') [pintarPosterImagen, pintarPosterMontaje, pintarPosterImprimir][n]();
   else [pintarImpHoja, pintarImpRellenar, pintarImpRevisar][n]();
   pintarEstado(); pintarBarra(conPapel);
@@ -577,8 +603,8 @@ function pintarEstado() {
     const k = st.imp.campos.filter((c) => c.texto.trim()).length;
     s.textContent = `${k} texto${k === 1 ? '' : 's'} escrito${k === 1 ? '' : 's'}`;
   } else if (st.pantalla === 'foto') {
-    const n = itemsFoto(st.foto).length, h = hojasFoto(st.foto);
-    s.textContent = `${n} foto${n === 1 ? '' : 's'} · ${h} hoja${h === 1 ? '' : 's'}`;
+    const f = st.foto, n = f.repetir ? f.fotos.length : itemsFoto(f).length, h = hojasFoto(f);
+    s.textContent = `${n} foto${n === 1 ? '' : 's'} · ${h} hoja${h === 1 ? '' : 's'}${f.repetir && h ? ` de ${rejillaFoto(f).porHoja} copias` : ''}`;
   } else if (st.pantalla === 'poster') {
     const ps = st.poster;
     if (!ps.img) { s.textContent = 'Añade una imagen'; }
@@ -729,8 +755,9 @@ function derHoja() {
   const z4 = (z, k, v, paso) => `data-z="${z.id}" data-zk="${k}"` + (paso ? ' min="1"' : '');
   const tot = h.zonas.reduce((a, z) => a + z.cols * z.filas, 0), idxP = PAPELES.findIndex((x) => x.ancho === h.ancho && x.alto === h.alto);
   let grupo = '';
-  const habituales = PLANTILLAS.map((pl, i) => `${pl.g !== grupo ? `<h4>${grupo = pl.g}</h4>` : ''}<button class="hojaHab ${igualHoja(h, pl.h) ? 'activa' : ''}" data-plantilla="${i}" title="${esc(pl.n)} · ${esc(pl.d)}">${svgHoja(pl.h)}<b>${pl.n}</b><span>${pl.d}</span></button>`).join('');
-  return `${seccion('eHab', 'Hojas habituales', `<div class="hojasHab">${habituales}</div>`)}
+  const habituales = PLANTILLAS.map((pl, i) => `${pl.g !== grupo ? `<h4 data-g="${esc(grupo = pl.g)}">${pl.g}</h4>` : ''}<button class="hojaHab ${igualHoja(h, pl.h) ? 'activa' : ''}" data-plantilla="${i}" data-g="${esc(pl.g)}" data-busca="${esc(normBusca(`${pl.n} ${pl.d} ${pl.c} ${pl.d.replace(/ mm$/, '').replace(' × ', 'x')}`))}" title="${esc(pl.n)} · ${esc(pl.d)}${pl.c ? ` · ${esc(pl.c)}` : ''}">${svgHoja(pl.h)}<b>${pl.n}</b><span>${pl.d}</span>${pl.c ? `<i>${esc(pl.c)}</i>` : ''}</button>`).join('');
+  return `${seccion('eHab', 'Hojas habituales', `<input type="search" id="buscaHoja" class="buscaHoja" value="${esc(st.buscaHoja || '')}" placeholder="Código o medida del paquete: L7160, APLI 1273, 70x37…" aria-label="Buscar hoja por código o medida">
+    <div class="hojasHab">${habituales}</div><p class="nota" id="sinHoja" hidden>No está entre las habituales. Abre «Medidas de las etiquetas» y pon las de tu paquete.</p>`)}
     ${seccion('eHoja', `Tamaño del papel <small>${idxP >= 0 ? PAPELES[idxP].n : `${fmt(h.ancho)} × ${fmt(h.alto)} mm`}</small>`, `${mosaico('data-papel', PAPELES.map((x, k) => ({ v: k, n: x.n, ico: icoPapel(x.ancho, x.alto) })), PAPELES.findIndex((x) => x.ancho === h.ancho && x.alto === h.alto))}
     <div class="fila">${campoNum('Ancho (mm)', 'data-ha="ancho"', h.ancho)}${campoNum('Alto (mm)', 'data-ha="alto"', h.alto)}</div>`, false)}
     ${seccion('eEtq', `Medidas de las etiquetas <small>${tot} en la hoja</small>`, `<p class="nota">En milímetros. También puedes arrastrar las etiquetas sobre la hoja y tirar de su esquina.</p>${h.zonas.map((z, k) => `<div class="grupo ${z === za && varias ? 'sel' : ''}" style="border-left-color:${ZC[k % ZC.length]}" data-grupo="${z.id}">
@@ -974,7 +1001,7 @@ function pintarImpRevisar() {
   i.campos.filter((c) => c.texto.trim()).forEach((c) => papel.append(elCampo(c, null, null)));
 }
 /* ---------- Mejora de fotos (local) ---------- */
-const AJ0 = () => ({ brillo: 100, contraste: 100, color: 100, nitidez: 0, auto: false });
+const AJ0 = () => ({ brillo: 100, contraste: 100, color: 100, nitidez: 0, auto: false, sepia: 0 });
 function normalizarFotos(f) {
   if (!f.disp) f.disp = 'collage';
   if (!f.collage) f.collage = { cols: 1, filas: 1 };
@@ -983,7 +1010,7 @@ function normalizarFotos(f) {
   if (!f.marco) { const b = f.borde || 0; f.marco = { arriba: b, abajo: b, izq: b, der: b }; }
   (f.fotos || []).forEach((p) => { if (!p.aj) p.aj = AJ0(); if (!p.original) p.original = p.src; if (!p.enc) p.enc = { zoom: 1, ox: 0, oy: 0, flip: false }; if (!p.copias) p.copias = 1; });
 }
-const sinAjustes = (a) => a.brillo === 100 && a.contraste === 100 && a.color === 100 && a.nitidez === 0 && !a.auto;
+const sinAjustes = (a) => a.brillo === 100 && a.contraste === 100 && a.color === 100 && a.nitidez === 0 && !a.auto && !a.sepia;
 /* Estira cada canal entre sus extremos reales: corrige fotos lavadas o apagadas. */
 function autoNiveles(ctx, w, h) {
   const d = ctx.getImageData(0, 0, w, h), p = d.data, n = w * h, cut = n * 0.005;
@@ -1018,7 +1045,7 @@ async function procesarFoto(foto) {
     const img = await cargarImg(base), w = img.naturalWidth, h = img.naturalHeight;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d');
-    ctx.filter = `brightness(${a.brillo}%) contrast(${a.contraste}%) saturate(${a.color}%)`;
+    ctx.filter = filtroVivo(a);
     ctx.drawImage(img, 0, 0, w, h);
     ctx.filter = 'none';
     if (a.auto) autoNiveles(ctx, w, h);
@@ -1026,7 +1053,7 @@ async function procesarFoto(foto) {
     foto.src = cv.toDataURL('image/jpeg', 0.9); foto.pxA = w; foto.pxH = h;
   } catch (e) { /* si falla, se deja el original */ foto.src = base; }
 }
-const filtroVivo = (a) => `brightness(${a.brillo}%) contrast(${a.contraste}%) saturate(${a.color}%)`;
+const filtroVivo = (a) => `brightness(${a.brillo}%) contrast(${a.contraste}%) saturate(${a.color}%) sepia(${a.sepia || 0}%)`;
 const IA = { clave: '', modelo: 'gemini-2.5-flash-image', promptGemini: 'Mejora esta foto: más nítida, con mejor color y detalle, sin cambiar lo que aparece.' };
 try { Object.assign(IA, JSON.parse(localStorage.getItem('esc:ia') || '{}')); } catch (e) { /* sin ajustes */ }
 const guardarIA = () => { try { localStorage.setItem('esc:ia', JSON.stringify(IA)); } catch (e) { /* sin sitio */ } };
@@ -1087,13 +1114,17 @@ function framing(modo, enc, vw, vh, ar) {
   const top = clampN((vh - dh) / 2 + ((enc && enc.oy) || 0), vh - dh, 0);
   return { dw, dh, left, top };
 }
-/* Un hueco de foto (marco blanco + imagen encuadrada). Vale para la hoja, el editor y la impresión. */
+/* ---------- Fotos: huecos, catálogo de diseños y edición ---------- */
+const PIE_MM = 6; // alto del pie con el nombre del archivo
+const tamFecha = (vw, vh) => Math.max(2, Math.min(4.2, Math.min(vw, vh) * 0.055));
+/* Un hueco de foto (marco blanco + imagen encuadrada + fecha o nombre). Vale para la hoja, el editor y la impresión. */
 function celdaFoto(f, foto, w, h, editable) {
   const cel = document.createElement('div');
   cel.className = 'celdaFoto';
   cel.style.width = w + 'mm'; cel.style.height = h + 'mm';
   if (f.guias) { cel.style.outline = '0.2mm dashed #c9ced6'; cel.style.outlineOffset = '-0.1mm'; }
-  const m = f.marco, vw = Math.max(1, w - m.izq - m.der), vh = Math.max(1, h - m.arriba - m.abajo);
+  const m = f.marco, pie = f.pie ? PIE_MM : 0;
+  const vw = Math.max(1, w - m.izq - m.der), vh = Math.max(1, h - m.arriba - m.abajo - pie);
   const vp = document.createElement('div');
   vp.className = 'vpFoto';
   vp.style.cssText = `left:${m.izq}mm;top:${m.arriba}mm;width:${vw}mm;height:${vh}mm`;
@@ -1102,12 +1133,18 @@ function celdaFoto(f, foto, w, h, editable) {
     const im = document.createElement('img'); im.src = foto.src; im.draggable = false;
     im.style.cssText = `left:${fr.left}mm;top:${fr.top}mm;width:${fr.dw}mm;height:${fr.dh}mm;${foto.enc && foto.enc.flip ? 'transform:scaleX(-1);' : ''}`;
     vp.append(im);
+    if (f.fecha && foto.fecha) { const t = document.createElement('span'); t.className = 'fechaFoto'; t.textContent = foto.fecha; t.style.fontSize = tamFecha(vw, vh) + 'mm'; vp.append(t); }
     if (editable) { vp.classList.add('editable'); habilitarEncuadre(vp, im, f, foto, vw, vh, ar); }
   }
   cel.append(vp);
+  if (pie) {
+    const p = document.createElement('div'); p.className = 'pieFoto';
+    p.style.cssText = `left:${m.izq}mm;top:${m.arriba + vh}mm;width:${vw}mm;height:${pie}mm;line-height:${pie}mm;font-size:${(pie * 0.42).toFixed(2)}mm`;
+    p.textContent = (foto && foto.nombre) || ''; cel.append(p);
+  }
   return cel;
 }
-/* Arrastrar la imagen dentro de su hueco para encuadrarla. */
+/* Arrastrar la imagen dentro de su hueco para encuadrarla; un clic sin mover la elige para editarla. */
 function habilitarEncuadre(vp, im, f, foto, vw, vh, ar) {
   vp.onpointerdown = (ev) => {
     if (ev.button !== 0) return;
@@ -1115,9 +1152,12 @@ function habilitarEncuadre(vp, im, f, foto, vw, vh, ar) {
     const enc = foto.enc || (foto.enc = { zoom: 1, ox: 0, oy: 0, flip: false });
     const rect = vp.getBoundingClientRect(), escala = rect.width / vw; // px por mm
     const x0 = ev.clientX, y0 = ev.clientY, ox0 = enc.ox, oy0 = enc.oy;
+    let movido = false;
     vp.style.cursor = 'grabbing';
     try { vp.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
     const mover = (e2) => {
+      if (!movido && Math.abs(e2.clientX - x0) + Math.abs(e2.clientY - y0) < 4) return;
+      movido = true;
       enc.ox = ox0 + (e2.clientX - x0) / escala;
       enc.oy = oy0 + (e2.clientY - y0) / escala;
       const fr = framing(f.modo, enc, vw, vh, ar);
@@ -1125,144 +1165,256 @@ function habilitarEncuadre(vp, im, f, foto, vw, vh, ar) {
       enc.oy = fr.top - (vh - fr.dh) / 2;
       im.style.left = fr.left + 'mm'; im.style.top = fr.top + 'mm';
     };
-    const fin = () => { window.removeEventListener('pointermove', mover); vp.style.cursor = 'grab'; pintarCentro(); guardarSesion(); };
+    const fin = () => {
+      window.removeEventListener('pointermove', mover); vp.style.cursor = 'grab';
+      if (!movido && st.pantalla === 'foto' && st.paso === 1) { st.fotoSel = foto.id; pintar(); return; }
+      pintarCentro(); if ($('#efMarco')) pintarEfMarco(); guardarSesion();
+    };
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', fin, { once: true });
   };
 }
+function huecoDe(f, foto) { const rej = rejillaFoto(f), i = itemsFoto(f).indexOf(foto); return rej.huecos[(i < 0 ? 0 : i) % rej.porHoja]; }
 /* Vista grande del editor para encuadrar arrastrando. */
 function pintarEfMarco() {
   const cont = $('#efMarco'); if (!cont) return;
   const foto = st.foto.fotos.find((x) => x.id === st.fotoSel); if (!foto) return;
-  const rej = rejillaFoto(st.foto);
+  const hu = huecoDe(st.foto, foto);
   cont.innerHTML = '';
-  const z = Math.min((cont.clientWidth - 4) / (rej.fw * MM), 210 / (rej.fh * MM));
+  const z = Math.min((cont.clientWidth - 4) / (hu.w * MM), 210 / (hu.h * MM));
   const wrap = document.createElement('div'); wrap.className = 'efWrap';
-  wrap.style.width = rej.fw * MM * z + 'px'; wrap.style.height = rej.fh * MM * z + 'px';
+  wrap.style.width = hu.w * MM * z + 'px'; wrap.style.height = hu.h * MM * z + 'px';
   const inner = document.createElement('div'); inner.className = 'efInner';
-  inner.style.width = rej.fw + 'mm'; inner.style.height = rej.fh + 'mm'; inner.style.transform = `scale(${z})`;
-  inner.append(celdaFoto(st.foto, foto, rej.fw, rej.fh, true));
-  wrap.append(inner); cont.append(wrap);
+  inner.style.width = hu.w + 'mm'; inner.style.height = hu.h + 'mm'; inner.style.transform = `scale(${z})`;
+  const cel = celdaFoto(st.foto, foto, hu.w, hu.h, true);
+  inner.append(cel); wrap.append(inner); cont.append(wrap);
+  const vp = cel.querySelector('.vpFoto'); if (vp) { const h0 = vp.onpointerdown; vp.onpointerdown = (ev) => { h0 && h0(ev); }; }
 }
 function derFotoEditor(foto) {
+  const f = st.foto, i = f.fotos.indexOf(foto);
   const a = foto.aj || (foto.aj = AJ0()), e = foto.enc || (foto.enc = { zoom: 1, ox: 0, oy: 0, flip: false });
   const sl = (et, k, mn, mx) => `<label class="c sl"><span>${et}<b>${k === 'nitidez' ? a[k] : a[k] + ' %'}</b></span><input type="range" min="${mn}" max="${mx}" data-faj="${k}" value="${a[k]}"></label>`;
-  return `<div class="edCab"><button id="fVolver" class="mini">← Volver</button><b>Editar foto</b></div>
+  return `<div class="edCab"><button id="fVolver" class="mini">Volver</button><b>Editar foto</b>${foto.nombre ? `<span class="edNombre">${esc(foto.nombre)}</span>` : ''}</div>
     <div class="efMarco" id="efMarco"></div>
-    <p class="nota">Arrastra la foto para encuadrarla dentro de su marco.</p>
-    <label class="c sl"><span>Zoom<b>${Math.round(e.zoom * 100)} %</b></span><input type="range" min="100" max="300" data-fzoom value="${Math.round(e.zoom * 100)}"></label>
-    <div class="botones"><button id="fCentrar" class="mini">Centrar</button><button id="fGirar90" class="mini">Girar 90°</button><button id="fEspejo" class="mini ${e.flip ? 'activa' : ''}">Espejo</button></div>
-    <h4 class="efIa">Color y luz</h4>
-    ${sl('Brillo', 'brillo', 50, 150)}${sl('Contraste', 'contraste', 50, 150)}${sl('Color', 'color', 0, 200)}${sl('Nitidez', 'nitidez', 0, 100)}
-    <div class="botones"><button id="fAuto" class="${a.auto ? 'activa' : ''}">Auto‑arreglo</button><button id="fByN" class="${a.color === 0 ? 'activa' : ''}">Blanco y negro</button><button id="fReset" class="mini">Restablecer</button></div>
-    <h4 class="efIa">Mejorar con IA</h4>
-    <div class="botones"><button id="iaLocal" ${st.iaLocal ? '' : 'disabled title="No incluida en esta instalación"'}>Agrandar y limpiar</button><button id="iaGemini">Mejorar con Gemini</button><button id="iaAjustes" class="mini">Ajustes</button></div>
-    <p class="nota">IA local: sin conexión. Gemini: internet y tu clave. Solo en el programa instalado.</p>
-    <div class="botones" style="margin-top:10px"><button id="fAplicarTodas" class="mini">Aplicar color y marco a todas</button></div>`;
+    <p class="nota">Arrastra la foto para encuadrarla dentro de su hueco.</p>
+    <div class="copias copiasEd"><span class="et">${f.repetir ? 'Hojas de esta foto' : 'Copias de esta foto'}</span><button data-fmenos="${i}" aria-label="Una menos" ${foto.copias <= 1 ? 'disabled' : ''}>−</button><input type="number" min="1" max="999" data-fcopias="${i}" value="${foto.copias}" aria-label="Copias"><button data-fmas="${i}" aria-label="Una más">+</button></div>
+    ${seccion('edEnc', 'Encuadre', `<label class="c sl"><span>Zoom<b>${Math.round(e.zoom * 100)} %</b></span><input type="range" min="100" max="300" data-fzoom value="${Math.round(e.zoom * 100)}"></label>
+    <div class="botones"><button id="fCentrar" class="mini">Centrar</button><button id="fGirar90" class="mini">Girar 90°</button><button id="fEspejo" class="mini ${e.flip ? 'activa' : ''}">Espejo</button></div>`)}
+    ${seccion('edColor', 'Color y luz', `${sl('Brillo', 'brillo', 50, 150)}${sl('Contraste', 'contraste', 50, 150)}${sl('Color', 'color', 0, 200)}${sl('Nitidez', 'nitidez', 0, 100)}
+    <div class="botones"><button id="fAuto" class="${a.auto ? 'activa' : ''}">Auto‑arreglo</button><button id="fByN" class="${a.color === 0 ? 'activa' : ''}">Blanco y negro</button><button id="fSepia" class="${a.sepia ? 'activa' : ''}">Sepia</button><button id="fReset" class="mini">Restablecer</button></div>`)}
+    ${seccion('edIa', 'Mejorar con IA', `<div class="botones"><button id="iaLocal" ${st.iaLocal ? '' : 'disabled title="No incluida en esta instalación"'}>Agrandar y limpiar</button><button id="iaGemini">Mejorar con Gemini</button><button id="iaAjustes" class="mini">Ajustes</button></div>
+    <p class="nota">IA local: sin conexión. Gemini: internet y tu clave. Solo en el programa instalado.</p>`, false)}
+    <div class="botones" style="margin-top:12px"><button id="fAplicarTodas" class="mini">Aplicar color y marco a todas</button><button data-fquitar="${i}" class="mini peligro">Quitar esta foto</button></div>`;
 }
-
-/* ---------- Fotos ---------- */
-function itemsFoto(f) { const out = []; f.fotos.forEach((p) => { for (let i = 0; i < Math.max(1, Math.min(999, p.copias | 0)); i++) out.push(p); }); return out; }
-/* Rejilla de fotos que cabe en la hoja, centrada; la foto nunca mayor que la página. */
+function itemsFoto(f) {
+  const out = [], n = f.repetir ? rejillaFoto(f).porHoja : 1;
+  f.fotos.forEach((p) => { const c = Math.max(1, Math.min(999, p.copias | 0)) * n; for (let i = 0; i < c; i++) out.push(p); });
+  return out;
+}
+/* Huecos de una hoja (en mm) según el diseño: rejilla, tamaño exacto, collage o medidas fijas. */
 function rejillaFoto(f) {
-  const gap = Math.max(0, f.gap || 0), mg = Math.max(0, f.margen || 0);
+  const gap = Math.max(0, f.gap || 0), mg = Math.max(0, f.margen || 0), W = f.hoja.ancho, H = f.hoja.alto;
+  const conHuecos = (r, huecos) => ({ ...r, huecos, porHoja: huecos.length });
+  if (f.disp === 'libre' && f.libre && f.libre.length) {
+    const AW = W - 2 * mg, AH = H - 2 * mg, g2 = gap / 2;
+    const huecos = f.libre.map(([rx, ry, rw, rh]) => {
+      let x = mg + rx * AW, y = mg + ry * AH, w = rw * AW, h = rh * AH;
+      if (rx > 0.001) { x += g2; w -= g2; } if (rx + rw < 0.999) w -= g2;
+      if (ry > 0.001) { y += g2; h -= g2; } if (ry + rh < 0.999) h -= g2;
+      return { x, y, w: Math.max(1, w), h: Math.max(1, h) };
+    });
+    return conHuecos({ cols: 1, filas: huecos.length, fw: huecos[0].w, fh: huecos[0].h }, huecos);
+  }
+  if (f.disp === 'mm' && f.mm && f.mm.length) {
+    const bw = f.mmHoja ? f.mmHoja[0] : 210, bh = f.mmHoja ? f.mmHoja[1] : 297, k = Math.min(W / bw, H / bh);
+    const ox = (W - bw * k) / 2, oy = (H - bh * k) / 2;
+    const huecos = f.mm.map(([x, y, w, h]) => ({ x: ox + x * k, y: oy + y * k, w: w * k, h: h * k }));
+    return conHuecos({ cols: 1, filas: huecos.length, fw: huecos[0].w, fh: huecos[0].h }, huecos);
+  }
+  let r;
   if (f.disp === 'tam') {
     // Tamaño exacto (para recortar a medida de fotografía): huecos a los lados como margen de corte.
-    const fw = Math.min(f.foto.w, f.hoja.ancho), fh = Math.min(f.foto.h, f.hoja.alto);
-    const cols = Math.max(1, Math.floor((f.hoja.ancho - 2 * mg + gap + 0.5) / (fw + gap)));
-    const filas = Math.max(1, Math.floor((f.hoja.alto - 2 * mg + gap + 0.5) / (fh + gap)));
+    const fw = Math.min(f.foto.w, W), fh = Math.min(f.foto.h, H);
+    const cols = Math.max(1, Math.floor((W - 2 * mg + gap + 0.5) / (fw + gap)));
+    const filas = Math.max(1, Math.floor((H - 2 * mg + gap + 0.5) / (fh + gap)));
     const totalW = cols * fw + (cols - 1) * gap, totalH = filas * fh + (filas - 1) * gap;
-    const ox = Math.max(mg, (f.hoja.ancho - totalW) / 2), oy = Math.max(mg, (f.hoja.alto - totalH) / 2);
-    return { cols, filas, fw, fh, gap, ox, oy, stepX: fw + gap, stepY: fh + gap, porHoja: cols * filas };
+    r = { cols, filas, fw, fh, gap, ox: Math.max(mg, (W - totalW) / 2), oy: Math.max(mg, (H - totalH) / 2), stepX: fw + gap, stepY: fh + gap };
+  } else {
+    // Rejilla que rellena toda la hoja; sin separación ni margen no quedan huecos blancos.
+    const cols = Math.max(1, Math.min(12, f.collage.cols | 0 || 1)), filas = Math.max(1, Math.min(12, f.collage.filas | 0 || 1));
+    const fw = Math.max(1, (W - 2 * mg - (cols - 1) * gap) / cols), fh = Math.max(1, (H - 2 * mg - (filas - 1) * gap) / filas);
+    r = { cols, filas, fw, fh, gap, ox: mg, oy: mg, stepX: fw + gap, stepY: fh + gap };
   }
-  // Collage: la rejilla rellena toda la hoja; sin separación ni margen no quedan huecos blancos.
-  const cols = Math.max(1, Math.min(12, f.collage.cols | 0 || 1)), filas = Math.max(1, Math.min(12, f.collage.filas | 0 || 1));
-  const fw = (f.hoja.ancho - 2 * mg - (cols - 1) * gap) / cols, fh = (f.hoja.alto - 2 * mg - (filas - 1) * gap) / filas;
-  return { cols, filas, fw: Math.max(1, fw), fh: Math.max(1, fh), gap, ox: mg, oy: mg, stepX: fw + gap, stepY: fh + gap, porHoja: cols * filas };
+  const huecos = [];
+  for (let fi = 0; fi < r.filas; fi++) for (let c = 0; c < r.cols; c++) huecos.push({ x: r.ox + c * r.stepX, y: r.oy + fi * r.stepY, w: r.fw, h: r.fh });
+  return conHuecos(r, huecos);
 }
 function paginarFoto(f) {
-  const items = itemsFoto(f), rej = rejillaFoto(f), pags = [];
-  for (let i = 0; i < items.length; i += rej.porHoja) pags.push(items.slice(i, i + rej.porHoja));
+  const items = itemsFoto(f), n = rejillaFoto(f).porHoja, pags = [];
+  for (let i = 0; i < items.length; i += n) pags.push(items.slice(i, i + n));
   return pags.length ? pags : [[]];
 }
 const hojasFoto = (f) => { const n = itemsFoto(f).length; return n ? Math.ceil(n / rejillaFoto(f).porHoja) : 0; };
-/* Dibuja las fotos de una página dentro de un contenedor (vale para pantalla y para imprimir). */
-function pintarFotoEn(capa, f, items, rej, editable) {
-  items.forEach((foto, idx) => {
-    const col = idx % rej.cols, fila = Math.floor(idx / rej.cols);
-    const cel = celdaFoto(f, foto, rej.fw, rej.fh, editable);
-    cel.style.left = (rej.ox + col * rej.stepX) + 'mm'; cel.style.top = (rej.oy + fila * rej.stepY) + 'mm';
+/* Dibuja una página (vale para pantalla y para imprimir). En edición, los huecos vacíos se ven y se puede soltar una foto en cualquiera. */
+function pintarFotoEn(capa, f, items, rej, editable, base = 0) {
+  rej.huecos.forEach((hu, idx) => {
+    const foto = items[idx];
+    if (!foto && !editable) return;
+    const cel = foto ? celdaFoto(f, foto, hu.w, hu.h, editable) : celdaVacia(hu.w, hu.h);
+    cel.style.left = hu.x + 'mm'; cel.style.top = hu.y + 'mm';
+    if (editable) {
+      if (foto && foto.id === st.fotoSel) cel.classList.add('sel');
+      cel.ondragover = (ev) => { if ([...ev.dataTransfer.types].includes('application/x-foto')) { ev.preventDefault(); cel.classList.add('soltar'); } };
+      cel.ondragleave = () => cel.classList.remove('soltar');
+      cel.ondrop = (ev) => { const id = ev.dataTransfer.getData('application/x-foto'); if (!id) return; ev.preventDefault(); ev.stopPropagation(); colocarEn(base + idx, id); };
+    }
     capa.append(cel);
   });
 }
+function celdaVacia(w, h) {
+  const c = document.createElement('div'); c.className = 'celdaFoto vacia';
+  c.style.width = w + 'mm'; c.style.height = h + 'mm';
+  c.innerHTML = `<button class="huecoMas" data-hueco-add title="Añadir fotos" style="font-size:${Math.max(4, Math.min(w, h) * 0.28).toFixed(1)}mm">+</button>`;
+  return c;
+}
+/* Soltar una foto de la bandeja en un hueco: se cambia de sitio con la que había. */
+function colocarEn(g, id) {
+  const f = st.foto, items = itemsFoto(f), d = f.fotos.find((x) => x.id === id); if (!d) return;
+  const t = items[g]; if (t === d) return;
+  const i = f.fotos.indexOf(d);
+  if (t) { const j = f.fotos.indexOf(t); [f.fotos[i], f.fotos[j]] = [f.fotos[j], f.fotos[i]]; }
+  else { f.fotos.splice(i, 1); f.fotos.push(d); }
+  pintar(); guardarSesion();
+}
 function pintarFotoHoja() {
-  const f = st.foto, { papel, escd } = crearPapel(f.hoja.ancho, f.hoja.alto, 3);
+  const f = st.foto, { papel } = crearPapel(f.hoja.ancho, f.hoja.alto, 3);
   papel.classList.add('marco');
-  const items = itemsFoto(f);
-  if (!items.length) {
-    const sobre = document.createElement('div'); sobre.className = 'sobre';
-    sobre.innerHTML = `<div><p>Aún no hay fotos. Vuelve al paso «Fotos» para añadirlas.</p></div>`;
-    escd.append(sobre); return;
-  }
   const rej = rejillaFoto(f), pags = paginarFoto(f);
   if (st.pag >= pags.length) st.pag = Math.max(0, pags.length - 1);
-  pintarFotoEn(papel, f, pags[st.pag] || [], rej, st.paso === 1);
+  pintarFotoEn(papel, f, pags[st.pag] || [], rej, st.paso === 1, st.pag * rej.porHoja);
 }
-const LAYOUTS = [{ n: '1', c: 1, f: 1 }, { n: '2', c: 1, f: 2 }, { n: '3', c: 1, f: 3 }, { n: '4', c: 2, f: 2 }, { n: '6', c: 2, f: 3 }, { n: '9', c: 3, f: 3 }];
-/* Paso 1: la bandeja con tus fotos, en grande, en la mesa. */
-function pintarFotoBandeja() {
+/* Bandeja de fotos bajo la hoja (como el área de materiales de los programas de impresión de fotos). */
+function pintarTira() {
+  const t = $('#tira'), ver = st.pantalla === 'foto' && st.paso === 1;
+  t.classList.toggle('oculto', !ver); if (!ver) return;
   const f = st.foto;
-  if (!f.fotos.length) {
-    libre(`<div class="bandejaVacia" id="zonaFotos">
-      <svg viewBox="0 0 120 90" aria-hidden="true"><rect x="22" y="14" width="70" height="56" rx="4" fill="#2c323d" transform="rotate(-8 57 42)"/><rect x="30" y="18" width="70" height="56" rx="4" fill="#f4f1ea"/><rect x="36" y="24" width="58" height="36" fill="#9cc9f0"/><circle cx="48" cy="34" r="5" fill="#ffd27a"/><path d="M36 60 L54 44 L66 54 L78 42 L94 58 V60 Z" fill="#6fbf86"/></svg>
-      <h2>Añade las fotos que quieres imprimir</h2>
-      <p>Arrástralas aquí desde una carpeta o elígelas en tu ordenador.</p>
-      <button class="principal grande" id="btnAddFoto">Añadir fotos</button></div>`);
-    return;
-  }
-  libre(`<div class="bandeja" id="zonaFotos">${f.fotos.map((pp, i) => `<figure class="fotoCarta ${pp.id === st.fotoSel ? 'sel' : ''}">
-      <div class="fcImg"><img src="${pp.src}" alt="Foto ${i + 1}" draggable="false"></div>
-      <figcaption>
-        <div class="copias"><button data-fmenos="${i}" aria-label="Una copia menos" ${pp.copias <= 1 ? 'disabled' : ''}>−</button><input type="number" min="1" max="999" data-fcopias="${i}" value="${pp.copias}" aria-label="Copias"><button data-fmas="${i}" aria-label="Una copia más">+</button><span>${pp.copias === 1 ? 'copia' : 'copias'}</span></div>
-        <div class="fcAcc"><button data-fedit="${pp.id}" class="mini ${pp.id === st.fotoSel ? 'principal' : ''}">Editar</button><button data-fgirar="${i}" class="mini">Girar</button><button data-fsubir="${i}" class="mini" title="Antes" aria-label="Mover antes" ${i === 0 ? 'disabled' : ''}>‹</button><button data-fbajar="${i}" class="mini" title="Después" aria-label="Mover después" ${i === f.fotos.length - 1 ? 'disabled' : ''}>›</button><button data-fquitar="${i}" class="mini peligro">Quitar</button></div>
-      </figcaption></figure>`).join('')}
-    <button class="fotoAnadir" id="btnAddFoto"><span aria-hidden="true">+</span>Añadir más fotos</button></div>`);
+  t.innerHTML = `<div class="tiraCab"><b>Tus fotos</b><span>${f.fotos.length ? 'Arrastra una foto a un hueco de la hoja para cambiarla de sitio. Haz clic para editarla.' : 'Añade fotos: se colocan solas en los huecos, en orden.'}</span></div>
+    <div class="tiraFotos">${f.fotos.map((p) => `<button class="tiraFoto ${p.id === st.fotoSel ? 'sel' : ''}" draggable="true" data-ftira="${p.id}" title="${esc(p.nombre || 'Foto')}"><img src="${p.src}" alt="" draggable="false">${(p.copias | 0) > 1 ? `<span class="badge">×${p.copias}</span>` : ''}</button>`).join('')}<button class="tiraMas" id="btnAddFotoTira"><span aria-hidden="true">+</span>Añadir</button></div>`;
 }
-function derFotoBandeja() {
+
+/* Catálogo de diseños (por tipo, como en Canon Easy-PhotoPrint y el asistente de fotos de Windows). */
+const A4 = [210, 297], A4H = [297, 210], P1015 = [102, 152];
+const DISENOS = [
+  { id: 's1015', cat: 'Una foto por hoja', n: '10 × 15', sub: 'Papel fotográfico 10 × 15', hoja: P1015 },
+  { id: 's1318', cat: 'Una foto por hoja', n: '13 × 18', sub: 'Papel 13 × 18', hoja: [127, 178] },
+  { id: 's1520', cat: 'Una foto por hoja', n: '15 × 20', sub: 'Papel 15 × 20', hoja: [152, 203] },
+  { id: 's1010', cat: 'Una foto por hoja', n: 'Cuadrada', sub: 'Papel 10 × 10', hoja: [100, 100] },
+  { id: 'sA4', cat: 'Una foto por hoja', n: 'A4 entera', sub: 'Folio A4', hoja: A4 },
+  { id: 'v2', cat: 'Varias en un folio', n: '2 por hoja', sub: 'A4, rellenando', hoja: A4, cols: 1, filas: 2, gap: 4, margen: 6 },
+  { id: 'v4', cat: 'Varias en un folio', n: '4 por hoja', sub: 'A4, rellenando', hoja: A4, cols: 2, filas: 2, gap: 4, margen: 6 },
+  { id: 'v6', cat: 'Varias en un folio', n: '6 por hoja', sub: 'A4, rellenando', hoja: A4, cols: 2, filas: 3, gap: 4, margen: 6 },
+  { id: 'v9', cat: 'Varias en un folio', n: '9 por hoja', sub: 'A4, rellenando', hoja: A4, cols: 3, filas: 3, gap: 3, margen: 6 },
+  { id: 't1015', cat: 'Varias en un folio', n: '2 de 10 × 15', sub: 'A4, a medida para recortar', hoja: A4, disp: 'tam', foto: [102, 152], gap: 2, guias: true },
+  { id: 't913', cat: 'Varias en un folio', n: '4 de 9 × 13', sub: 'A4, a medida para recortar', hoja: A4, disp: 'tam', foto: [89, 127], gap: 2, guias: true },
+  { id: 'c3', cat: 'Collage', n: 'Grande y dos', sub: 'A4 vertical', hoja: A4, libre: [[0, 0, 1, 0.58], [0, 0.58, 0.5, 0.42], [0.5, 0.58, 0.5, 0.42]], gap: 4, margen: 6 },
+  { id: 'c4', cat: 'Collage', n: 'Grande y tres', sub: 'A4 horizontal', hoja: A4H, libre: [[0, 0, 0.64, 1], [0.64, 0, 0.36, 1 / 3], [0.64, 1 / 3, 0.36, 1 / 3], [0.64, 2 / 3, 0.36, 1 / 3]], gap: 4, margen: 6 },
+  { id: 'c5', cat: 'Collage', n: 'Mosaico de cinco', sub: 'A4 horizontal', hoja: A4H, libre: [[0, 0, 0.5, 0.52], [0.5, 0, 0.5, 0.52], [0, 0.52, 1 / 3, 0.48], [1 / 3, 0.52, 1 / 3, 0.48], [2 / 3, 0.52, 1 / 3, 0.48]], gap: 4, margen: 6 },
+  { id: 'c3p', cat: 'Collage', n: 'Dos y panorámica', sub: 'A4 vertical', hoja: A4, libre: [[0, 0, 0.5, 0.42], [0.5, 0, 0.5, 0.42], [0, 0.42, 1, 0.58]], gap: 4, margen: 6 },
+  { id: 'c4t', cat: 'Collage', n: 'Tira de cuatro', sub: '10 × 15', hoja: P1015, cols: 1, filas: 4, gap: 2, margen: 3 },
+  { id: 'c4c', cat: 'Collage', n: 'Cuatro en 10 × 15', sub: '10 × 15', hoja: P1015, cols: 2, filas: 2, gap: 2, margen: 3 },
+  { id: 'kdni', cat: 'Fotos de carné', n: 'DNI 26 × 32 mm', sub: '12 en un 10 × 15', hoja: P1015, disp: 'tam', foto: [26, 32], gap: 2, margen: 4, repetir: true, guias: true },
+  { id: 'k3545', cat: 'Fotos de carné', n: '35 × 45 mm', sub: '6 en un 10 × 15', hoja: P1015, disp: 'tam', foto: [35, 45], gap: 2, margen: 4, repetir: true, guias: true },
+  { id: 'kA4', cat: 'Fotos de carné', n: 'DNI en un A4', sub: '35 en un folio A4', hoja: A4, disp: 'tam', foto: [26, 32], gap: 3, margen: 10, repetir: true, guias: true },
+  { id: 'i20', cat: 'Hoja de contactos', n: '20 por hoja', sub: 'A4 con nombre de archivo', hoja: A4, cols: 4, filas: 5, gap: 5, margen: 10, modo: 'contain', pie: true },
+  { id: 'i35', cat: 'Hoja de contactos', n: '35 por hoja', sub: 'A4 con nombre de archivo', hoja: A4, cols: 5, filas: 7, gap: 4, margen: 10, modo: 'contain', pie: true },
+  { id: 'p1', cat: 'Paquete de fotos', n: '13 × 18 y dos de 9 × 13', sub: 'La misma foto, A4', hoja: A4, mm: [[16, 10, 178, 127], [13, 147, 89, 127], [108, 147, 89, 127]], repetir: true, guias: true },
+  { id: 'p2', cat: 'Paquete de fotos', n: '10 × 15 y tres de 6 × 9', sub: 'La misma foto, A4', hoja: A4, mm: [[29, 10, 152, 102], [10, 122, 60, 90], [75, 122, 60, 90], [140, 122, 60, 90]], repetir: true, guias: true },
+];
+function aplicarDiseno(f, d) {
+  f.diseno = d.id; f.hoja = { ancho: d.hoja[0], alto: d.hoja[1] };
+  f.disp = d.disp || (d.libre ? 'libre' : d.mm ? 'mm' : 'collage');
+  f.collage = { cols: d.cols || 1, filas: d.filas || 1 };
+  if (d.foto) f.foto = { w: d.foto[0], h: d.foto[1] };
+  f.libre = d.libre || null; f.mm = d.mm || null; f.mmHoja = d.mm ? d.hoja.slice() : null;
+  f.gap = d.gap || 0; f.margen = d.margen || 0; f.repetir = !!d.repetir; f.guias = !!d.guias;
+  f.modo = d.modo || 'cover'; f.pie = !!d.pie;
+  f.marco = { arriba: 0, abajo: 0, izq: 0, der: 0 };
+  return f;
+}
+const PALETAS = [['#9cc9f0', '#6fbf86', '#ffd27a'], ['#f6c3a8', '#c77b58', '#fff1c1'], ['#b9b3e6', '#6d6aa8', '#ffe08a'], ['#a9dcd2', '#3f9a8a', '#ffd27a'], ['#f3b7c8', '#d0698c', '#fff3b0']];
+function fotoMiniC(x, y, w, h, k, ajuste = 'slice') {
+  const [cielo, monte, sol] = PALETAS[k % PALETAS.length];
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid ${ajuste}"><rect width="30" height="20" fill="${cielo}"/><circle cx="8" cy="6" r="3" fill="${sol}"/><path d="M0 20L10 10L16 15L22 8L30 16V20Z" fill="${monte}"/></svg>`;
+}
+/* Miniatura a escala de un diseño, dibujada con los mismos huecos que se imprimen. */
+function icoDiseno(d) {
+  const f = aplicarDiseno({ ...nuevoFoto() }, d), rej = rejillaFoto(f), W = f.hoja.ancho, H = f.hoja.alto;
+  const pie = f.pie ? PIE_MM : 0;
+  const huecos = rej.huecos.map((hu, i) => fotoMiniC(hu.x, hu.y, hu.w, hu.h - pie, f.repetir ? 0 : i, f.modo === 'contain' ? 'meet' : 'slice')
+    + (pie ? `<rect x="${hu.x + hu.w * 0.2}" y="${hu.y + hu.h - pie * 0.62}" width="${hu.w * 0.6}" height="${pie * 0.25}" rx="0.6" fill="#b8bec7"/>` : '')
+    + (f.guias ? `<rect x="${hu.x}" y="${hu.y}" width="${hu.w}" height="${hu.h}" fill="none" stroke="#aeb5bf" stroke-width="${Math.max(W, H) / 260}" stroke-dasharray="${Math.max(W, H) / 90} ${Math.max(W, H) / 150}"/>` : '')).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect width="${W}" height="${H}" fill="#fbfaf7"/>${huecos}</svg>`;
+}
+function pintarFotoDisenos() {
+  const f = st.foto; let cat = '';
+  libre(`<div class="disenos">${DISENOS.map((d) => `${d.cat !== cat ? `<h2>${cat = d.cat}</h2>` : ''}<button class="disenoT ${f.diseno === d.id ? 'activa' : ''}" data-fdiseno="${d.id}"><span class="dIco">${icoDiseno(d)}</span><b>${d.n}</b><span>${d.sub}</span></button>`).join('')}</div>`);
+}
+const PAPELES_FOTO = () => [...FOTOS_TAM.map((x) => ({ n: x.n, a: x.w, al: x.h })), { n: 'A4', a: 210, al: 297 }, { n: 'A4 horizontal', a: 297, al: 210 }, { n: 'Carta', a: 216, al: 279 }];
+function derFotoDiseno() {
+  const f = st.foto, d = DISENOS.find((x) => x.id === f.diseno), rej = rejillaFoto(f);
+  return `${d ? `<div class="disenoSel"><span class="dIco">${icoDiseno(d)}</span><div><b>${d.n}</b><span>${d.cat}</span></div></div>` : '<p class="nota">Elige un diseño en el catálogo.</p>'}
+    <p class="nota">${f.repetir ? `Cada foto llena una hoja con <b>${rej.porHoja}</b> copias iguales.` : `Entran <b>${rej.porHoja}</b> foto${rej.porHoja === 1 ? '' : 's'} por hoja.`}</p>
+    ${seccion('fPapel', `Papel <small>${fmt(f.hoja.ancho)} × ${fmt(f.hoja.alto)} mm</small>`, `${mosaico('data-fpapel', PAPELES_FOTO().map((x) => ({ v: `${x.a}x${x.al}`, n: x.n, ico: icoPapel(x.a, x.al) })), `${f.hoja.ancho}x${f.hoja.alto}`)}
+    <div class="fila">${campoNum('Ancho (mm)', 'data-fh="ancho"', f.hoja.ancho)}${campoNum('Alto (mm)', 'data-fh="alto"', f.hoja.alto)}</div>
+    <p class="nota">El diseño se adapta al papel que elijas.</p>`, false)}`;
+}
+function derFotoFotos() {
   const f = st.foto, sel = st.fotoSel && f.fotos.find((p) => p.id === st.fotoSel);
   if (sel) return derFotoEditor(sel);
-  const n = itemsFoto(f).length;
+  const n = itemsFoto(f).length, h = hojasFoto(f), vertical = f.foto.h >= f.foto.w;
+  const colocacion = f.disp === 'collage' ? `<div class="fila">${campoNum('Columnas', 'data-fcol="c" min="1"', f.collage.cols, 1)}${campoNum('Filas', 'data-fcol="f" min="1"', f.collage.filas, 1)}</div>`
+    : f.disp === 'tam' ? `<div class="fila">${campoNum('Ancho de la foto (mm)', 'data-ff="w"', f.foto.w)}${campoNum('Alto de la foto (mm)', 'data-ff="h"', f.foto.h)}</div>${seg('data-forient', [['v', 'Vertical'], ['h', 'Horizontal']], vertical ? 'v' : 'h')}`
+    : '<p class="nota">Los huecos de este diseño son fijos. Para otro reparto, vuelve al paso Diseño.</p>';
   return `<div class="botones"><button id="btnAddFoto" class="principal">Añadir fotos</button>${f.fotos.length ? '<button id="fVaciar" class="peligro">Quitar todas</button>' : ''}</div>
-    ${f.fotos.length ? `<p class="nota">${f.fotos.length} foto${f.fotos.length === 1 ? '' : 's'} · ${n} cop${n === 1 ? 'ia' : 'ias'} en total. El orden de la bandeja es el orden en que salen en la hoja.</p>` : '<p class="nota">Puedes añadir varias a la vez. Los archivos originales no se modifican.</p>'}`;
-}
-/* Paso 2: papel y colocación. */
-function derFotoColocar() {
-  const f = st.foto;
-  const rej = rejillaFoto(f), vertical = f.foto.h >= f.foto.w, col = f.disp === 'collage';
-  const papeles = [...FOTOS_TAM.map((x) => ({ n: x.n, a: x.w, al: x.h })), { n: 'A4', a: 210, al: 297 }, { n: 'Carta', a: 216, al: 279 }];
-  return seccion('fPapel', 'Papel',
-    `${mosaico('data-fpapel', papeles.map((x) => ({ v: `${x.a}x${x.al}`, n: x.n, ico: icoPapel(x.a, x.al) })), `${f.hoja.ancho}x${f.hoja.alto}`)}
-    <div class="fila">${campoNum('Ancho (mm)', 'data-fh="ancho"', f.hoja.ancho)}${campoNum('Alto (mm)', 'data-fh="alto"', f.hoja.alto)}</div>`)
-  + seccion('fDisp', 'Cómo se colocan',
-    `${mosaico('data-fdisp', [{ v: 'collage', n: 'Llenar la hoja', ico: icoRejilla(30, 42, 2, 2, 0.8) }, { v: 'tam', n: 'Tamaño exacto', ico: icoRejilla(30, 42, 2, 2, 4) }], f.disp, 'dos')}
-    ${col ? `${mosaico('data-flay', LAYOUTS.map((x) => ({ v: `${x.c}x${x.f}`, n: `${x.n} ${x.n === '1' ? 'foto' : 'fotos'}`, ico: icoRejilla(f.hoja.ancho, f.hoja.alto, x.c, x.f) })), `${f.collage.cols}x${f.collage.filas}`)}
-    <div class="fila">${campoNum('Columnas', 'data-fcol="c" min="1"', f.collage.cols, 1)}${campoNum('Filas', 'data-fcol="f" min="1"', f.collage.filas, 1)}</div>
-    <p class="nota">Las fotos ocupan toda la hoja. Entran <b>${rej.porHoja}</b> por hoja.</p>`
-    : `${mosaico('data-ftam', FOTOS_TAM.map((x, k) => ({ v: k, n: x.n, ico: icoFotoTam(x.w, x.h) })), FOTOS_TAM.findIndex((x) => (x.w === f.foto.w && x.h === f.foto.h) || (x.w === f.foto.h && x.h === f.foto.w)))}
-    <div class="fila">${campoNum('Ancho (mm)', 'data-ff="w"', f.foto.w)}${campoNum('Alto (mm)', 'data-ff="h"', f.foto.h)}</div>
-    ${seg('data-forient', [['v', 'Vertical'], ['h', 'Horizontal']], vertical ? 'v' : 'h')}
-    <p class="nota">Cada foto sale a esa medida para recortarla. Entran <b>${rej.porHoja}</b> por hoja (${rej.cols} × ${rej.filas}).</p>
-    <label class="marca2"><input type="checkbox" data-k="guias" ${f.guias ? 'checked' : ''}><span>Líneas de corte entre fotos</span></label>`}`)
-  + seccion('fEnc', 'Encuadre',
-    `${mosaico('data-fmodo', [{ v: 'cover', n: 'Rellenar', t: 'Rellena el hueco (recorta lo que sobra)', ico: icoEncuadre('cover') }, { v: 'contain', n: 'Foto entera', ico: icoEncuadre('contain') }], f.modo, 'dos')}
-    <p class="nota">${f.modo === 'cover' ? 'Arrastra cada foto en la hoja para elegir qué parte se ve, o pulsa «Editar».' : 'Se ve la foto completa; puede quedar franja blanca.'}</p>`)
-  + seccion('fMas', 'Márgenes y marco blanco',
-    `<div class="fila">${campoNum('Separación entre fotos', 'data-gap', f.gap)}${campoNum('Margen de la hoja', 'data-margen', f.margen)}</div>
-    <p class="nota">En milímetros. A 0 no quedan bordes blancos.</p>
-    <span class="c" style="display:block;margin:10px 0 4px">Marco blanco dentro de cada foto</span>
+    <p class="nota">${f.fotos.length ? (f.repetir ? `${h} hoja${h === 1 ? '' : 's'}: cada foto llena una con ${rejillaFoto(f).porHoja} copias. En «Copias de esta foto» eliges cuántas hojas.` : `${n} ${n === 1 ? 'foto' : 'fotos'} en ${h} hoja${h === 1 ? '' : 's'}.`) : 'Se colocan solas en los huecos, en el orden de la bandeja.'}</p>
+    ${seccion('fEnc', 'Encuadre', `${mosaico('data-fmodo', [{ v: 'cover', n: 'Rellenar', t: 'Rellena el hueco (recorta lo que sobra)', ico: icoEncuadre('cover') }, { v: 'contain', n: 'Foto entera', ico: icoEncuadre('contain') }], f.modo, 'dos')}
+    <p class="nota">${f.modo === 'cover' ? 'Arrastra cada foto dentro de su hueco para elegir qué parte se ve.' : 'Se ve la foto completa; puede quedar franja blanca.'}</p>`)}
+    ${seccion('fTexto', 'Texto en las fotos', `<label class="marca2"><input type="checkbox" data-k="fecha" ${f.fecha ? 'checked' : ''}><span>Fecha en que se hizo la foto, en una esquina</span></label>
+    <label class="marca2"><input type="checkbox" data-k="pie" ${f.pie ? 'checked' : ''}><span>Nombre del archivo debajo de cada foto</span></label>`, !!(f.fecha || f.pie))}
+    ${seccion('fColoc', 'Huecos y márgenes', `${colocacion}
+    <div class="fila">${campoNum('Separación (mm)', 'data-gap', f.gap)}${campoNum('Margen de la hoja (mm)', 'data-margen', f.margen)}</div>
+    <span class="c" style="display:block;margin:10px 0 4px">Marco blanco dentro de cada foto (mm)</span>
     <div class="fila">${campoNum('Arriba', 'data-fm="arriba"', f.marco.arriba)}${campoNum('Abajo', 'data-fm="abajo"', f.marco.abajo)}</div>
     <div class="fila">${campoNum('Izquierda', 'data-fm="izq"', f.marco.izq)}${campoNum('Derecha', 'data-fm="der"', f.marco.der)}</div>
-    <div class="botones"><button id="fMarcoIg" class="mini">Los 4 iguales</button><button id="fMarco0" class="mini">Sin marco</button></div>`, false);
+    <div class="botones"><button id="fMarcoIg" class="mini">Los 4 iguales</button><button id="fMarco0" class="mini">Sin marco</button></div>
+    <label class="marca2"><input type="checkbox" data-k="guias" ${f.guias ? 'checked' : ''}><span>Líneas de corte alrededor de cada foto</span></label>`, false)}`;
+}
+/* Fecha de la foto: la de la cámara (EXIF) o, si no tiene, la del archivo. */
+async function fechaFoto(file) {
+  const dma = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  try {
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if (v.byteLength > 4 && v.getUint16(0) === 0xFFD8) {
+      let o = 2;
+      while (o + 10 < v.byteLength) {
+        const m = v.getUint16(o), len = v.getUint16(o + 2);
+        if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { const t = leerExifFecha(v, o + 10); if (t) return t; break; }
+        if ((m & 0xFF00) !== 0xFF00 || m === 0xFFDA) break;
+        o += 2 + len;
+      }
+    }
+  } catch (e) { /* sin EXIF */ }
+  return file.lastModified ? dma(new Date(file.lastModified)) : '';
+}
+function leerExifFecha(v, t) {
+  const le = v.getUint16(t) === 0x4949, u16 = (p) => v.getUint16(p, le), u32 = (p) => v.getUint32(p, le);
+  const buscar = (ifd, tag) => { if (t + ifd + 2 > v.byteLength) return 0; const n = u16(t + ifd); for (let i = 0; i < n; i++) { const e = t + ifd + 2 + i * 12; if (e + 12 > v.byteLength) return 0; if (u16(e) === tag) return e; } return 0; };
+  const leer = (e) => { if (!e) return ''; const off = t + u32(e + 8); if (off + 19 > v.byteLength) return ''; let s = ''; for (let i = 0; i < 19; i++) s += String.fromCharCode(v.getUint8(off + i)); return s; };
+  const ifd0 = u32(t + 4), exif = buscar(ifd0, 0x8769);
+  let txt = exif ? leer(buscar(u32(exif + 8), 0x9003)) : '';
+  if (!txt) txt = leer(buscar(ifd0, 0x0132));
+  const m = /^(\d{4}):(\d{2}):(\d{2})/.exec(txt);
+  return m && m[1] !== '0000' ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
 async function girarFoto(i) {
@@ -1278,7 +1430,10 @@ async function clicFoto(ev) {
   if (st.pantalla !== 'foto') return;
   const t = ev.target.closest('button'); if (!t) return;
   const f = st.foto, d = t.dataset, id = t.id;
-  if (id === 'btnAddFoto') $('#ficheroFoto').click();
+  if (id === 'btnAddFoto' || id === 'btnAddFotoTira' || d.huecoAdd !== undefined) $('#ficheroFoto').click();
+  else if (d.fdiseno) { const dd = DISENOS.find((x) => x.id === d.fdiseno); if (dd) { aplicarDiseno(f, dd); st.pag = 0; pintar(); guardarSesion(); } }
+  else if (d.ftira) { st.fotoSel = d.ftira === st.fotoSel ? null : d.ftira; pintar(); }
+  else if (id === 'fSepia') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.aj.sepia = pp.aj.sepia ? 0 : 100; if (pp.aj.sepia) pp.aj.color = 100; await procesarFoto(pp); pintar(); guardarSesion(); } }
   else if (d.fedit) { st.fotoSel = d.fedit === st.fotoSel ? null : d.fedit; pintar(); }
   else if (d.fmas !== undefined || d.fmenos !== undefined) { const pp = f.fotos[+(d.fmas ?? d.fmenos)]; if (pp) { pp.copias = Math.max(1, Math.min(999, (pp.copias | 0) + (d.fmas !== undefined ? 1 : -1))); pintar(); guardarSesion(); } }
   else if (id === 'fVolver') { st.fotoSel = null; pintarDer(); pintarCentro(); }
@@ -1290,7 +1445,7 @@ async function clicFoto(ev) {
   else if (id === 'fCentrar') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp && pp.enc) { pp.enc.ox = 0; pp.enc.oy = 0; pintarEfMarco(); pintarCentro(); guardarSesion(); } }
   else if (id === 'fGirar90') { const i = f.fotos.findIndex((x) => x.id === st.fotoSel); if (i >= 0) { await girarFoto(i); pintarEfMarco(); } }
   else if (id === 'fEspejo') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.enc.flip = !pp.enc.flip; pintarDer(); pintarCentro(); guardarSesion(); } }
-  else if (id === 'fByN') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.aj.color = pp.aj.color === 0 ? 100 : 0; await procesarFoto(pp); pintarDer(); pintarCentro(); guardarSesion(); } }
+  else if (id === 'fByN') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { pp.aj.color = pp.aj.color === 0 ? 100 : 0; if (pp.aj.color === 0) pp.aj.sepia = 0; await procesarFoto(pp); pintar(); guardarSesion(); } }
   else if (id === 'fAplicarTodas') { const pp = f.fotos.find((x) => x.id === st.fotoSel); if (pp) { const a = aviso('Aplicando a todas…', false, 60000); try { for (const q of f.fotos) { q.aj = { ...pp.aj }; await procesarFoto(q); } } finally { a.remove(); } pintar(); guardarSesion(); aviso('Color y marco aplicados a todas las fotos.'); } }
   else if (id === 'iaLocal') await mejorarIaLocal();
   else if (id === 'iaGemini') await mejorarIaGemini();
@@ -1310,6 +1465,11 @@ async function clicFoto(ev) {
 }
 $('#der').addEventListener('click', clicFoto);
 $('#lienzo').addEventListener('click', clicFoto);
+$('#tira').addEventListener('click', clicFoto);
+$('#tira').addEventListener('dragstart', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-ftira]'); if (!b) return;
+  ev.dataTransfer.setData('application/x-foto', b.dataset.ftira); ev.dataTransfer.effectAllowed = 'move';
+});
 function inputFoto(ev) {
   if (st.pantalla !== 'foto') return;
   const t = ev.target, d = t.dataset, f = st.foto, v = num(t.value, 0);
@@ -1318,7 +1478,7 @@ function inputFoto(ev) {
   else if (d.fcol) { const n2 = Math.max(1, Math.min(12, Math.round(v))); f.collage[d.fcol === 'c' ? 'cols' : 'filas'] = n2; st.pag = 0; pintarCentro(); pintarEstado(); guardarSesion(); return; }
   else if (d.gap !== undefined) { f.gap = Math.max(0, v); st.pag = 0; pintarCentro(); guardarSesion(); return; }
   else if (d.margen !== undefined) { f.margen = Math.max(0, v); st.pag = 0; pintarCentro(); guardarSesion(); return; }
-  else if (d.fcopias !== undefined) { f.fotos[+d.fcopias].copias = Math.max(1, Math.min(999, Math.round(v))); pintarEstado(); if (st.paso !== 0) pintarCentro(); else pintarDer(); guardarSesion(); return; }
+  else if (d.fcopias !== undefined) { f.fotos[+d.fcopias].copias = Math.max(1, Math.min(999, Math.round(v))); pintarEstado(); pintarCentro(); guardarSesion(); return; }
   else if (d.fm !== undefined) {
     const v2 = Math.max(0, num(t.value, 0)); f.marco[d.fm] = v2; pintarCentro(); if (st.fotoSel) pintarEfMarco(); guardarSesion(); return;
   }
@@ -1341,21 +1501,28 @@ function inputFoto(ev) {
 $('#der').addEventListener('input', inputFoto);
 $('#lienzo').addEventListener('input', inputFoto);
 /* Soltar fotos desde una carpeta sobre la bandeja. */
-$('#lienzo').addEventListener('dragover', (ev) => { if (st.pantalla === 'foto' && st.paso === 0 && ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) { ev.preventDefault(); const z = $('#zonaFotos'); if (z) z.classList.add('encima'); } });
-$('#lienzo').addEventListener('dragleave', (ev) => { if (ev.target === $('#zonaFotos')) ev.target.classList.remove('encima'); });
-$('#lienzo').addEventListener('drop', (ev) => {
-  if (st.pantalla !== 'foto' || st.paso !== 0 || !ev.dataTransfer || !ev.dataTransfer.files.length) return;
-  ev.preventDefault();
-  cargarFotos([...ev.dataTransfer.files].filter((x) => /^image\//.test(x.type)));
+const soltarFotos = st0 => st0.pantalla === 'foto' && st0.paso <= 1;
+['#lienzo', '#tira'].forEach((sel) => {
+  $(sel).addEventListener('dragover', (ev) => { if (soltarFotos(st) && ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) { ev.preventDefault(); $('#centro').classList.add('soltandoArchivos'); } });
+  $(sel).addEventListener('dragleave', (ev) => { if (!ev.relatedTarget || !$('#centro').contains(ev.relatedTarget)) $('#centro').classList.remove('soltandoArchivos'); });
+  $(sel).addEventListener('drop', (ev) => {
+    $('#centro').classList.remove('soltandoArchivos');
+    if (!soltarFotos(st) || !ev.dataTransfer || !ev.dataTransfer.files.length) return;
+    ev.preventDefault();
+    const files = [...ev.dataTransfer.files].filter((x) => /^image\//.test(x.type));
+    if (st.paso === 0) { st.paso = 1; pintar(); }
+    cargarFotos(files);
+  });
 });
 $('#ficheroFoto').addEventListener('change', (ev) => { const files = [...ev.target.files]; ev.target.value = ''; cargarFotos(files); });
 async function cargarFotos(files) {
   if (!files.length) return;
+  if (st.pantalla === 'foto' && st.paso === 0) st.paso = 1;
   const a = aviso('Cargando fotos…', false, 60000);
   try {
     for (const file of files) {
       const img = await reducirImagen(await leerDataURL(file), 3200, 'image/jpeg');
-      st.foto.fotos.push({ id: uid(), src: img.src, original: img.src, pxA: img.ancho, pxH: img.alto, copias: 1, aj: AJ0() });
+      st.foto.fotos.push({ id: uid(), src: img.src, original: img.src, pxA: img.ancho, pxH: img.alto, copias: 1, aj: AJ0(), nombre: file.name.replace(/\.[^.]+$/, ''), fecha: await fechaFoto(file) });
     }
     pintar(); guardarSesion();
   } catch (e) { aviso('No se pudo abrir alguna foto: ' + (e.message || e), true, 6000); }
@@ -1429,6 +1596,7 @@ function pintarPosterImprimir() {
   if (st.pag >= total) st.pag = 0;
   const c = st.pag % g.cols, r = Math.floor(st.pag / g.cols);
   pintarTileEn(papel, ps, g, c, r);
+  if (quitadosPoster(ps, total).has(st.pag)) papel.classList.add('noImprime');
 }
 function derPosterImagen() {
   const ps = st.poster;
@@ -1509,14 +1677,14 @@ function pintarDer() {
   const ultimo = n === PASOS[p].length - 1;
   const cuerpo = ultimo ? derImprimir()
     : p === 'etq' ? [derHoja, derDiseno, derDatos][n]()
-    : p === 'foto' ? [derFotoBandeja, derFotoColocar][n]()
+    : p === 'foto' ? [derFotoDiseno, derFotoFotos][n]()
     : p === 'poster' ? [derPosterImagen, derPosterMontaje][n]()
     : [derImpHoja, derImpRellenar][n]();
-  const editando = p === 'foto' && n === 0 && st.fotoSel && st.foto.fotos.some((x) => x.id === st.fotoSel);
+  const editando = p === 'foto' && n === 1 && st.fotoSel && st.foto.fotos.some((x) => x.id === st.fotoSel);
   d.innerHTML = (editando ? '' : cabeceraPaso()) + cuerpo;
   if ((p === 'foto' || p === 'poster') && ultimo) cargarImpresoras();
-  if (p === 'foto' && n === 0 && st.fotoSel) pintarEfMarco();
-  if (p === 'etq' && n === 0) alertaHoja();
+  if (p === 'foto' && n === 1 && st.fotoSel) pintarEfMarco();
+  if (p === 'etq' && n === 0) { alertaHoja(); filtrarHojas(); }
   if (p === 'etq' && n === 1) pintarEjemplos();
   if (p === 'etq' && n === 2) pintarPrevia();
   if (p === 'imp' && n === 0 && esTauri) cargarEscaneres();
@@ -1871,10 +2039,10 @@ function cargarImpresoras() {
 function canvasFotoPagina(f, items, rej, imgs, k) {
   const cv = document.createElement('canvas'); cv.width = Math.round(f.hoja.ancho * k); cv.height = Math.round(f.hoja.alto * k);
   const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const pie = f.pie ? PIE_MM : 0;
   items.forEach((foto, idx) => {
-    const col = idx % rej.cols, fila = Math.floor(idx / rej.cols);
-    const cx = rej.ox + col * rej.stepX, cy = rej.oy + fila * rej.stepY, m = f.marco;
-    const vx = cx + m.izq, vy = cy + m.arriba, vw = Math.max(1, rej.fw - m.izq - m.der), vh = Math.max(1, rej.fh - m.arriba - m.abajo);
+    const hu = rej.huecos[idx]; if (!hu) return;
+    const m = f.marco, vx = hu.x + m.izq, vy = hu.y + m.arriba, vw = Math.max(1, hu.w - m.izq - m.der), vh = Math.max(1, hu.h - m.arriba - m.abajo - pie);
     const img = imgs[foto.src]; if (!img) return;
     const ar = (foto.pxA || 1) / (foto.pxH || 1), fr = framing(f.modo, foto.enc, vw, vh, ar);
     ctx.save(); ctx.beginPath(); ctx.rect(vx * k, vy * k, vw * k, vh * k); ctx.clip();
@@ -1882,6 +2050,17 @@ function canvasFotoPagina(f, items, rej, imgs, k) {
     if (foto.enc && foto.enc.flip) { ctx.translate(dx + dw, 0); ctx.scale(-1, 1); ctx.drawImage(img, 0, dy, dw, dh); }
     else ctx.drawImage(img, dx, dy, dw, dh);
     ctx.restore();
+    if (f.fecha && foto.fecha) {
+      ctx.save(); ctx.font = `bold ${tamFecha(vw, vh) * k}px Consolas, "Courier New", monospace`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 0.3 * k; ctx.fillStyle = '#ff9a3c';
+      ctx.fillText(foto.fecha, (vx + vw * 0.96) * k, (vy + vh * 0.96) * k); ctx.restore();
+    }
+    if (pie && foto.nombre) {
+      ctx.save(); ctx.font = `${pie * 0.42 * k}px Arial, sans-serif`; ctx.fillStyle = '#333'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      let t = foto.nombre; while (t.length > 3 && ctx.measureText(t).width > vw * k) t = t.slice(0, -2);
+      if (t !== foto.nombre) t = t.slice(0, -1) + '…';
+      ctx.fillText(t, (vx + vw / 2) * k, (vy + vh + pie / 2) * k); ctx.restore();
+    }
   });
   return cv;
 }
@@ -1919,7 +2098,9 @@ async function generarPdfPoster(opt) {
   const { jsPDF } = window.jspdf, orient = ps.hoja.ancho >= ps.hoja.alto ? 'landscape' : 'portrait';
   const doc = new jsPDF({ orientation: orient, unit: 'mm', format: [ps.hoja.ancho, ps.hoja.alto], compress: true });
   let primero = true;
-  for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', q), 'JPEG', num(ps.ajusteX, 0), num(ps.ajusteY, 0), ps.hoja.ancho, ps.hoja.alto); }
+  const quit = quitadosPoster(ps, g.cols * g.filas);
+  if (quit.size >= g.cols * g.filas) { aviso('Has quitado todos los folios. Marca alguno para imprimir.', true); return null; }
+  for (let r = 0; r < g.filas; r++) for (let c = 0; c < g.cols; c++) { if (quit.has(r * g.cols + c)) continue; if (!primero) doc.addPage([ps.hoja.ancho, ps.hoja.alto], orient); primero = false; doc.addImage(canvasPosterTile(ps, g, c, r, img, k).toDataURL('image/jpeg', q), 'JPEG', num(ps.ajusteX, 0), num(ps.ajusteY, 0), ps.hoja.ancho, ps.hoja.alto); }
   return { b64: doc.output('datauristring').split(',')[1], ancho: ps.hoja.ancho, alto: ps.hoja.alto, ajustes: sumatraPaper(ps.hoja.ancho, ps.hoja.alto) };
 }
 /* Ajustes de la impresora guardados por Escaneator (sin bordes / con bordes / póster), por impresora. */
@@ -1958,12 +2139,25 @@ function extrasImprimir() {
     const usadas = o.usadas.filter(Boolean).length;
     return `${usadas ? `<p class="nota">${usadas} etiqueta${usadas === 1 ? '' : 's'} marcada${usadas === 1 ? '' : 's'} como ya usada${usadas === 1 ? '' : 's'}. <button class="enlace" id="limpiarUsadas">Quitar las marcas</button></p>` : ''}
       ${o.hoja.zonas.length > 1 ? seccion('iTam', 'Tamaños que se imprimen', o.hoja.zonas.map((z, k) => `<label class="marca2"><input type="checkbox" data-activa="${z.id}" ${z.activo !== false ? 'checked' : ''}><span style="border-left:5px solid ${ZC[k % ZC.length]};padding-left:8px">Tamaño ${k + 1} · ${fmt(z.w)} × ${fmt(z.h)} mm (${z.cols * z.filas})</span></label>`).join('')) : ''}
+      ${seccion('iOrden', 'Orden de las etiquetas', `${seg('data-orden', [['filas', 'Por filas'], ['columnas', 'Por columnas']], o.hoja.orden === 'columnas' ? 'columnas' : 'filas')}
+      <p class="nota">Por columnas se rellenan de arriba abajo: si sobra hoja, queda una columna entera libre, más fácil de despegar y aprovechar.</p>`, o.hoja.orden === 'columnas')}
       <label class="marca2"><input type="checkbox" data-k="borde" ${o.borde ? 'checked' : ''}><span>Dibujar el borde de cada etiqueta, para probar antes en un folio normal</span></label>`;
   }
   if (p === 'imp') return `<label class="marca2"><input type="checkbox" data-k="conFondo" ${o.conFondo ? 'checked' : ''}><span>Imprimir también la imagen de la hoja, para probar en un folio en blanco</span></label>
     <p class="nota">La hoja se ve atenuada porque no se imprime: solo sale lo escrito. Prueba primero en un folio normal y míralo al trasluz sobre el impreso.</p>`;
-  if (p === 'poster') return o.img ? '<p class="nota">Cada folio lleva su número (fila · columna) para saber el orden al pegar. Recorta por la línea de puntos del lado que se solapa y pega ese folio encima del siguiente.</p>' : '<p class="alerta">Vuelve al primer paso y añade una imagen.</p>';
+  if (p === 'poster') {
+    if (!o.img) return '<p class="alerta">Vuelve al primer paso y añade una imagen.</p>';
+    const g = posterGrid(o), total = g.cols * g.filas, q = quitadosPoster(o, total), van = total - q.size;
+    return seccion('iFolios', `Folios <small>se imprimen ${van} de ${total}</small>`, `<div class="mapaPoster" style="grid-template-columns:repeat(${g.cols}, minmax(0, 46px));--ar:${o.hoja.ancho}/${o.hoja.alto}">${Array.from({ length: total }, (_, i) => `<button data-folio="${i}" class="${q.has(i) ? 'quitado' : ''} ${i === st.pag ? 'actual' : ''}" title="${q.has(i) ? 'No se imprime' : 'Se imprime'}">F${Math.floor(i / g.cols) + 1}·C${(i % g.cols) + 1}</button>`).join('')}</div>
+      <p class="nota">Haz clic en los folios que <b>no</b> quieras imprimir, por ejemplo para repetir solo uno que salió mal.${q.size ? ' <button class="enlace" id="foliosTodos">Imprimir todos</button>' : ''}</p>
+      <p class="nota">Cada folio lleva su número (fila · columna). Al montar, empieza por F1·C1 arriba a la izquierda; recorta por la línea de puntos del lado que se solapa y pégalo encima del siguiente.</p>`);
+  }
   return '';
+}
+/* Folios del póster que el usuario ha decidido no imprimir (se olvidan si cambia el reparto). */
+function quitadosPoster(ps, total) {
+  if (ps.quitarN !== total) { ps.quitar = []; ps.quitarN = total; }
+  return new Set((ps.quitar || []).filter((i) => i < total));
 }
 function derImprimir() {
   const p = st.pantalla, o = actual(), pdf = p === 'foto' || p === 'poster', lista = st.impresoras || [];
@@ -1991,6 +2185,13 @@ async function configurarImpresora() {
 }
 $('#der').addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.folio !== undefined && st.pantalla === 'poster') {
+    const ps = st.poster, g = posterGrid(ps), total = g.cols * g.filas, q = quitadosPoster(ps, total), i = +b.dataset.folio;
+    if (q.has(i)) q.delete(i); else q.add(i);
+    ps.quitar = [...q]; st.pag = i; pintar(); guardarSesion(); return;
+  }
+  if (b.id === 'foliosTodos') { st.poster.quitar = []; pintar(); guardarSesion(); return; }
+  if (b.dataset.orden && st.pantalla === 'etq') { st.etq.hoja.orden = b.dataset.orden; st.etq.usadas = []; st.pag = 0; pintar(); guardarSesion(); return; }
   if (b.dataset.bordes) { st.bordes = b.dataset.bordes; try { localStorage.setItem(K_BORDES, st.bordes); } catch (e) { /* nada */ } pintarDer(); }
   else if (b.dataset.calidad) { st.calidad = b.dataset.calidad; pintarDer(); }
   else if (b.id === 'vPrefs') configurarImpresora();

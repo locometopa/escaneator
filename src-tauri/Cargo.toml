@@ -1,6 +1,6 @@
 [package]
 name = "escaneator"
-version = "1.0.0"
+version = "1.1.0"
 description = "Escaneator: etiquetas e impresos rellenados sobre una hoja escaneada"
 edition = "2021"
 

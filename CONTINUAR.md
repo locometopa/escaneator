@@ -1,7 +1,7 @@
 # Escaneator — resumen para continuar
 
 Documento de traspaso: todo lo necesario para seguir el proyecto en otra conversación u otra herramienta.
-Fecha: 14 de diciembre de 2026 · Versión actual: **1.0.0**
+Fecha: 14 de diciembre de 2026 · Versión actual: **1.1.0**
 
 ## Qué es
 
@@ -50,6 +50,19 @@ escaneator/
 ├─ LEEME.md
 └─ CONTINUAR.md              Este documento
 ```
+
+## Lo aprendido del mercado (1.1)
+
+Se estudió Canon Easy-PhotoPrint Editor / My Image Garden, Epson Photo+, el asistente de fotos de Windows, Avery Design & Print y Rasterbator. Lo adaptado:
+
+- **Fotos en tres pasos como Canon: Diseño → Fotos → Imprimir.**
+  - Diseño es un catálogo por tipos (una foto por hoja, varias en un folio, collage, fotos de carné, hoja de contactos, paquete de fotos), dibujado con los huecos reales.
+  - En Fotos, la hoja muestra los huecos (vacíos con «+») y debajo está la bandeja con tus fotos: se colocan solas en orden; arrastrar una foto de la bandeja a un hueco la cambia de sitio; clic en una foto de la hoja abre su edición en el panel.
+  - Carné y paquete repiten la misma foto en todos los huecos («Copias de esta foto» = hojas).
+  - Fecha de la cámara (EXIF, o la del archivo) en una esquina, nombre del archivo debajo y filtro sepia.
+  - El modelo de huecos está en `rejillaFoto()` (devuelve `huecos` en mm): rejilla, tamaño exacto, collage libre (`f.libre`, fracciones) y medidas fijas (`f.mm`). Los diseños están en `DISENOS`.
+- **Etiquetas:** buscador por código o medida del paquete (Avery L71xx/J81xx, APLI 1273/1279/1283/4719, Brother DK-11209, «70x37»…); más hojas habituales; orden de relleno por filas o por columnas (como Avery).
+- **Póster:** mapa de folios en Imprimir para no imprimir algunos (como Epson), y guía de montaje.
 
 ## Organización de la pantalla (1.0)
 
@@ -179,5 +192,5 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 ## Texto para pegar al empezar en otro sitio
 
 > Sigo con mi programa Escaneator (Tauri 2, Rust + web) en `C:\Proyectos\escaneator`. Lee `CONTINUAR.md` y
-> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 1.0.0) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
+> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 1.1.0) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
 > instalador de Windows se compila con GitHub Actions; falta probar con escáner, impresora e impresión directa reales. Respóndeme en español.
