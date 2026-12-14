@@ -1,7 +1,7 @@
 # Escaneator — resumen para continuar
 
 Documento de traspaso: todo lo necesario para seguir el proyecto en otra conversación u otra herramienta.
-Fecha: 5 de diciembre de 2026 · Versión actual: **0.9.1**
+Fecha: 14 de diciembre de 2026 · Versión actual: **1.0.0**
 
 ## Qué es
 
@@ -50,6 +50,21 @@ escaneator/
 ├─ LEEME.md
 └─ CONTINUAR.md              Este documento
 ```
+
+## Organización de la pantalla (1.0)
+
+Desde la 1.0 las cuatro partes de la pantalla tienen siempre el mismo papel:
+
+- **Cabecera**: logo (vuelve al inicio), nombre del módulo, pasos y Guardar.
+- **Mesa** (izquierda): lo que estás haciendo. La hoja sobre una alfombrilla de corte, o la bandeja de fotos (Fotos, paso 1) o la tabla (Etiquetas, Datos). Debajo, una barra fija con «Hoja X de N» y el zoom.
+- **Panel** (derecha): título y explicación del paso, y sus opciones en secciones plegables que recuerdan si están abiertas.
+- **Pie**: Atrás, resumen y Siguiente; en el último paso, **Imprimir**.
+
+El último paso de los cuatro módulos es igual: la hoja a la izquierda y los ajustes de impresión en el panel (bordes, impresora y «Configurar la impresora», calidad y copias, «¿Sale desplazado?»). Ya no hay ventana emergente de imprimir.
+
+Fotografías tiene tres pasos: Fotos (bandeja; se pueden soltar fotos desde una carpeta), Colocar (papel y colocación) e Imprimir. En Etiquetas · Hoja, las hojas habituales están en el panel y la hoja siempre en la mesa (se pueden arrastrar las etiquetas y tirar de su esquina).
+
+Al elegir una hoja de etiquetas ya no se redondean sus posiciones a medio milímetro (antes desplazaba la impresión hasta 0,15 mm).
 
 ## Cómo funciona la interfaz (0.9)
 
@@ -164,5 +179,5 @@ Para probar hoy sin instalar nada: doble clic en `src\index.html` (no funcionan 
 ## Texto para pegar al empezar en otro sitio
 
 > Sigo con mi programa Escaneator (Tauri 2, Rust + web) en `C:\Proyectos\escaneator`. Lee `CONTINUAR.md` y
-> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 0.9.1) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
+> `LEEME.md` de esa carpeta para ver cómo está. La interfaz (versión 1.0.0) funciona en navegador y el inicio tiene cuatro opciones (etiquetas, impresos, fotografías y pósters). Está en GitHub y el
 > instalador de Windows se compila con GitHub Actions; falta probar con escáner, impresora e impresión directa reales. Respóndeme en español.

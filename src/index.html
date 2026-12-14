@@ -16,9 +16,10 @@
       <rect x="10" y="20" width="9" height="2" rx="1" fill="#9aa3ad"/>
       <rect x="2" y="14" width="28" height="3" rx="1.5" fill="#ff8a3d"/>
     </svg>
-    <span>Escaneator</span><small>0.9.6</small>
+    <span>Escaneator</span><small>1.0.0</small>
   </button>
-  <nav id="pasos"></nav>
+  <span id="modulo" class="modulo"></span>
+  <nav id="pasos" aria-label="Pasos"></nav>
   <div class="acciones">
     <span id="nombreTrabajo" class="nombreTrabajo"></span>
     <button id="btnGuardar">Guardar</button>
@@ -27,21 +28,24 @@
 
 <main>
   <section id="centro">
-    <div id="titulo"></div>
     <div id="lienzo"></div>
-    <div class="zoom" id="zoom">
-      <button id="zMenos" title="Alejar">−</button>
-      <button id="zAjustar" title="Ver la hoja entera">Ver entera</button>
-      <button id="zMas" title="Acercar">+</button>
+    <div class="barraMesa" id="barraMesa">
+      <div class="hojasNav" id="hojasNav"></div>
+      <div class="zoom" id="zoom">
+        <button id="zMenos" title="Alejar" aria-label="Alejar">−</button>
+        <span id="zPct" title="Tamaño en pantalla respecto al real">100 %</span>
+        <button id="zMas" title="Acercar" aria-label="Acercar">+</button>
+        <button id="zAjustar" title="Ver la hoja entera">Ver entera</button>
+      </div>
     </div>
   </section>
   <aside id="der" class="panel"></aside>
 </main>
 
 <footer id="pie">
-  <button id="btnAtras">← Atrás</button>
+  <button id="btnAtras">Atrás</button>
   <span id="estado"></span>
-  <button id="btnSiguiente" class="principal grande">Siguiente →</button>
+  <button id="btnSiguiente" class="principal grande">Siguiente</button>
 </footer>
 
 <div id="impresion"></div>

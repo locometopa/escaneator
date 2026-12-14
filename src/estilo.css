@@ -337,3 +337,116 @@ dialog .seg { margin-bottom: 6px; }
 .iCorte { stroke: #fff; stroke-width: .9; stroke-dasharray: 2 1.5; }
 .nota.ok { color: #7fd39a; }
 button.enlace { background: none; border: none; padding: 0; color: var(--acento2); text-decoration: underline; font-size: inherit; cursor: pointer; }
+
+/* =========================================================
+   1.0 · Orden de la pantalla
+   Mesa (izquierda): lo que estás haciendo.
+   Panel (derecha): qué hacer en este paso y sus opciones.
+   ========================================================= */
+:root { --mesa: #1b2026; --linea-mesa: rgba(255,255,255,.04); --linea-mesa2: rgba(255,255,255,.085); }
+
+/* Cabecera: dónde estoy */
+#cabecera { gap: 14px; padding: 8px 16px; }
+.modulo { color: var(--texto); font-size: 15px; font-weight: 600; padding-left: 14px; border-left: 1px solid var(--borde); white-space: nowrap; }
+.modulo:empty { display: none; }
+#pasos { gap: 2px; }
+#pasos button { padding: 6px 12px; border-radius: 20px; font-size: 13.5px; }
+#pasos button:hover { background: var(--panel2); color: var(--texto); }
+#pasos button.activo { background: rgba(255,138,61,.12); }
+#pasos .raya { width: 20px; }
+
+/* Mesa: la hoja apoyada en una alfombrilla de corte */
+#lienzo.mesa {
+  background-color: var(--mesa);
+  background-image:
+    linear-gradient(var(--linea-mesa2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--linea-mesa2) 1px, transparent 1px),
+    linear-gradient(var(--linea-mesa) 1px, transparent 1px),
+    linear-gradient(90deg, var(--linea-mesa) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-position: -1px -1px;
+}
+#lienzo.mesa .papel { box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.45); }
+#lienzo.libre { padding: 24px 28px; }
+
+/* Barra bajo la mesa: hojas y zoom, nunca encima de la hoja */
+.barraMesa { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 14px; background: #171b20; border-top: 1px solid var(--borde); min-height: 42px; }
+.zoom { position: static; display: flex; align-items: center; gap: 4px; }
+.zoom button { padding: 3px 10px; background: transparent; border-color: transparent; color: var(--suave); }
+.zoom button:hover { background: var(--panel2); border-color: var(--borde); color: var(--texto); }
+.zoom #zAjustar { border-color: var(--borde); margin-left: 6px; }
+#zPct { min-width: 52px; text-align: center; color: var(--suave); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.hojasNav { display: flex; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; }
+.hojasNav b { color: var(--texto); }
+.hojasNav button { padding: 2px 11px; font-size: 16px; line-height: 1.2; }
+
+/* Panel: cabecera del paso + secciones */
+.panel { width: 340px; padding: 0 18px 28px; }
+.pasoCab { padding: 18px 0 16px; margin-bottom: 4px; border-bottom: 1px solid var(--borde); }
+.pasoCab h1 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.25; }
+.pasoCab p { margin: 6px 0 0; color: var(--suave); font-size: 13.5px; line-height: 1.5; }
+.pasoCab + .botones, .pasoCab + .pista, .pasoCab + label, .pasoCab + p, .pasoCab + ul { margin-top: 14px; }
+.panel details.sec:first-child { margin-top: 0; }
+.panel .pasoCab + details.sec { margin-top: 0; }
+.panel details.sec > summary {
+  text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; color: var(--texto); padding: 13px 0;
+}
+.panel details.sec > summary small { font-weight: 400; color: var(--suave); font-size: 12.5px; margin-left: 8px; margin-right: auto; padding-left: 0; }
+.panel details.sec > summary::after { color: var(--suave); margin-left: 10px; }
+.panel details.sec:not([open]) > summary { color: #c9cfd8; }
+.panel h3 { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--texto); font-weight: 600; }
+.panel > .botones, .panel > .pista, .panel > label.marca2, .panel > .nota { margin-left: 0; }
+.atajos { margin: 14px 0 6px; padding-left: 18px; color: var(--suave); font-size: 13px; line-height: 1.5; }
+.atajos li + li { margin-top: 4px; }
+.atajos strong { color: var(--texto); font-weight: 600; }
+
+/* Hojas habituales de etiquetas (en el panel) */
+.hojasHab { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hojasHab h4 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12.5px; font-weight: 600; color: var(--suave); }
+.hojasHab h4:first-child { margin-top: 0; }
+.hojaHab { display: grid; grid-template-columns: 34px 1fr; grid-template-rows: auto auto; column-gap: 9px; align-items: center; text-align: left; padding: 8px 9px; background: var(--panel2); border-radius: 10px; }
+.hojaHab svg { grid-row: 1 / 3; width: 34px; height: 46px; }
+.hojaHab b { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.hojaHab span { font-size: 11.5px; color: var(--suave); line-height: 1.25; }
+.hojaHab.activa { border-color: var(--acento); background: rgba(255,138,61,.10); box-shadow: inset 0 0 0 1px var(--acento); }
+
+/* Bandeja de fotos (paso 1 de Fotografías) */
+.bandeja { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; align-content: start; }
+.fotoCarta { margin: 0; background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.fotoCarta.sel { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.fcImg { aspect-ratio: 4 / 3; background: #101317; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.fcImg img { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.fotoCarta figcaption { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.copias { display: flex; align-items: center; gap: 4px; }
+.copias button { width: 30px; padding: 3px 0; font-size: 15px; line-height: 1.2; }
+.copias input { width: 52px; text-align: center; padding: 4px 4px; }
+.copias span { color: var(--suave); font-size: 12.5px; margin-left: 4px; }
+.fcAcc { display: flex; flex-wrap: wrap; gap: 4px; }
+.fcAcc .peligro { margin-left: auto; }
+.fotoAnadir { border: 2px dashed var(--borde); background: transparent; border-radius: 12px; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--suave); }
+.fotoAnadir span { font-size: 34px; line-height: 1; font-weight: 300; }
+.fotoAnadir:hover { border-color: var(--acento); color: var(--texto); background: rgba(255,138,61,.05); }
+.bandejaVacia { max-width: 540px; margin: 6vh auto 0; padding: 40px 36px 44px; border: 2px dashed var(--borde); border-radius: 18px; text-align: center; }
+.bandejaVacia svg { width: 150px; height: auto; margin-bottom: 10px; }
+.bandejaVacia h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+.bandejaVacia p { margin: 0 0 20px; color: var(--suave); }
+#zonaFotos.encima { border-color: var(--acento); background: rgba(255,138,61,.05); }
+.bandeja#zonaFotos.encima { outline: 2px dashed var(--acento); outline-offset: 8px; border-radius: 8px; }
+
+/* Pie: el siguiente paso, y en el último, Imprimir */
+#pie { padding: 10px 16px; }
+#btnSiguiente.imprimir { padding-left: 46px; position: relative; min-width: 150px; }
+#btnSiguiente.imprimir::before {
+  content: ""; position: absolute; left: 18px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 9V3h12v6'/%3E%3Crect x='3' y='9' width='18' height='8' rx='2'/%3E%3Crect x='6' y='14' width='12' height='7'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 9V3h12v6'/%3E%3Crect x='3' y='9' width='18' height='8' rx='2'/%3E%3Crect x='6' y='14' width='12' height='7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Avisos: arriba, bajo la cabecera, para no tapar la barra ni los botones */
+#avisos { top: 64px; bottom: auto; }
+
+/* Foco visible con teclado */
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--acento2); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+input[type=range] { accent-color: var(--acento); }
+.edCab { padding-top: 14px; }
